@@ -1,0 +1,188 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Admin Dashboard | Global Friends Uganda</title>
+<style>
+*{box-sizing:border-box}
+body{
+  margin:0;
+  font-family:Arial,sans-serif;
+  background:#f1f7fc;
+  color:#19344c;
+}
+header{
+  background:#0879d9;
+  color:white;
+  padding:22px 16px;
+  text-align:center;
+}
+header h1{font-size:23px;margin:0}
+header p{font-size:13px;margin:7px 0 0}
+.container{
+  max-width:950px;
+  margin:22px auto;
+  padding:15px;
+}
+.welcome{
+  background:white;
+  padding:20px;
+  border-radius:13px;
+  margin-bottom:20px;
+  box-shadow:0 3px 12px #00000010;
+}
+h2{color:#0879d9}
+.cards{
+  display:grid;
+  grid-template-columns:repeat(auto-fit,minmax(145px,1fr));
+  gap:13px;
+}
+.card{
+  background:white;
+  padding:20px 12px;
+  text-align:center;
+  border-radius:13px;
+  box-shadow:0 3px 12px #00000010;
+}
+.card h3{font-size:15px;color:#0879d9}
+.number{font-size:27px;font-weight:bold}
+.panel{
+  background:white;
+  padding:20px;
+  border-radius:13px;
+  margin-top:20px;
+  box-shadow:0 3px 12px #00000010;
+}
+.notice{
+  padding:14px;
+  background:#fff3cd;
+  border-radius:9px;
+  color:#765400;
+  font-size:14px;
+  line-height:1.6;
+}
+ul{line-height:2}
+footer{
+  background:#075ca8;
+  color:white;
+  text-align:center;
+  padding:20px;
+  margin-top:35px;
+  font-size:13px;
+}
+</style>
+</head>
+<body>
+
+<header>
+  <h1>GLOBAL FRIENDS UGANDA</h1>
+  <p>ADMINISTRATOR CONTROL CENTRE</p>
+</header>
+
+<main class="container">
+
+  <div class="welcome">
+    <h2>Welcome, Administrator!</h2>
+    <p>
+      This is the administration area for managing
+      Global Friends Uganda.
+    </p>
+    <p><strong>Role:</strong> Website Administrator</p>
+  </div>
+
+  <h2>Website Overview</h2>
+
+  <div class="cards">
+    <div class="card">
+      <h3>Total Members</h3>
+      <div class="number">—</div>
+      <p>Registered accounts</p>
+    </div>
+
+    <div class="card">
+      <h3>Pending Payments</h3>
+      <div class="number">—</div>
+      <p>Awaiting verification</p>
+    </div>
+
+    <div class="card">
+      <h3>Activated Members</h3>
+      <div class="number">—</div>
+      <p>Approved accounts</p>
+    </div>
+
+    <div class="card">
+      <h3>Payment Records</h3>
+      <div class="number">—</div>
+      <p>Activation transactions</p>
+    </div>
+  </div>
+
+  <div class="panel">
+    <h2>Payment Management</h2>
+    <p>Review member activation payment requests.</p>
+    <ul>
+      <li>View member payment submissions.</li>
+      <li>Check Airtel Money transaction IDs.</li>
+      <li>Confirm payments received.</li>
+      <li>Approve genuine payments.</li>
+      <li>Reject unconfirmed payments.</li>
+    </ul>
+  </div>
+
+  <div class="panel">
+    <h2>Member Management</h2>
+    <ul>
+      <li>View registered members.</li>
+      <li>View account activation status.</li>
+      <li>Manage member accounts.</li>
+      <li>Review member profiles.</li>
+    </ul>
+  </div>
+
+  <div class="panel">
+    <h2>Foreign Customer Management</h2>
+    <ul>
+      <li>Manage foreign customer profiles.</li>
+      <li>Manage customer availability.</li>
+      <li>Manage chat and teaching services.</li>
+      <li>Manage service prices.</li>
+    </ul>
+  </div>
+
+  <div class="panel">
+    <h2>Earnings and Withdrawals</h2>
+    <ul>
+      <li>Monitor member earnings.</li>
+      <li>Review withdrawal requests.</li>
+      <li>View payment history.</li>
+    </ul>
+  </div>
+
+  <div class="panel">
+    <h2>Administrator Security</h2>
+    <div class="notice">
+      This is currently a dashboard design only.
+      It is not yet protected by administrator login
+      or connected to a secure database.
+      Do not enter real member or payment information here.
+      Secure administrator access must be installed
+      before this dashboard is used.
+    </div>
+  </div>
+
+  <p style="text-align:center;margin-top:25px">
+    <a href="index.html">← Back to Website Homepage</a>
+  </p>
+
+</main>
+
+<footer>
+  GLOBAL FRIENDS UGANDA<br>
+  Private Administration Area
+</footer>
+
+</body>
+</html>
