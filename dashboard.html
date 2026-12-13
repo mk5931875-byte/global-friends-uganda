@@ -1,0 +1,150 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Member Dashboard | Global Friends Uganda</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;font-family:Arial,sans-serif;background:#f2f7fc;color:#18324b}
+header{background:#087fc4;color:white;padding:20px}
+header h2{margin:0;font-size:22px}
+header p{margin:7px 0 0;font-size:13px}
+.container{max-width:1100px;margin:auto;padding:20px}
+.welcome{background:linear-gradient(120deg,#087fc4,#36b8e8);color:white;padding:25px;border-radius:16px;margin-bottom:20px}
+.welcome h1{margin:0 0 10px;font-size:25px}
+.welcome p{margin:0;line-height:1.6}
+.status{background:#fff4d6;color:#805500;padding:13px;border-radius:10px;margin:15px 0;font-size:14px}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:15px}
+.card{background:white;padding:20px;border-radius:14px;box-shadow:0 3px 12px #173b5510}
+.card h3{margin:0 0 12px;color:#087fc4;font-size:17px}
+.number{font-size:25px;font-weight:bold;color:#18324b}
+.small{font-size:13px;color:#718096;line-height:1.5}
+.section-title{margin:28px 0 14px;font-size:21px}
+.action{display:block;text-decoration:none;text-align:center;background:#087fc4;color:white;padding:13px;border-radius:9px;margin-top:14px;font-weight:bold}
+.action.green{background:#159b68}
+.action.gold{background:#d99a16}
+.action.light{background:#e9f5fc;color:#087fc4}
+.customer{background:white;border:1px dashed #a9c6d8;border-radius:12px;padding:20px;text-align:center;line-height:1.6}
+footer{text-align:center;padding:25px;color:#718096;font-size:13px}
+nav{display:flex;flex-wrap:wrap;gap:10px;margin:18px 0}
+nav a{background:white;color:#087fc4;text-decoration:none;padding:10px 13px;border-radius:8px;font-size:13px;font-weight:bold}
+</style>
+</head>
+<body>
+
+<header>
+<h2>🌍 Global Friends Uganda</h2>
+<p>Member Dashboard</p>
+</header>
+
+<main class="container">
+
+<div class="welcome">
+<h1>Welcome to Your Dashboard!</h1>
+<p>Connect with the world, share your Ugandan language skills and explore opportunities to serve foreign customers.</p>
+</div>
+
+<div class="status">
+<strong>Account status: Not yet connected</strong><br>
+Your membership activation and account information will appear here when the secure member system is connected.
+</div>
+
+<nav>
+<a href="index.html">Home</a>
+<a href="profile.html">My Profile</a>
+<a href="activate.html">Activate Account</a>
+<a href="login.html">Login</a>
+</nav>
+
+<h2 class="section-title">My Account Overview</h2>
+
+<div class="grid">
+<div class="card">
+<h3>Account Balance</h3>
+<div class="number">UGX 0</div>
+<p class="small">Your real balance will appear after account connection.</p>
+</div>
+
+<div class="card">
+<h3>Total Earnings</h3>
+<div class="number">UGX 0</div>
+<p class="small">Your completed service earnings will appear here.</p>
+</div>
+
+<div class="card">
+<h3>Account Activation</h3>
+<div class="number">Pending</div>
+<p class="small">Activation status will update after payment verification.</p>
+<a class="action gold" href="activate.html">View Activation</a>
+</div>
+
+<div class="card">
+<h3>My Profile</h3>
+<div class="number">Profile</div>
+<p class="small">Update your username, phone number, profile picture and language.</p>
+<a class="action light" href="profile.html">View My Profile</a>
+</div>
+</div>
+
+<h2 class="section-title">Explore Our Services</h2>
+
+<div class="grid">
+<div class="card">
+<h3>💬 Chat With Foreigners</h3>
+<p class="small">Connect with foreign customers and communicate with people from other countries.</p>
+<a class="action" href="#customers">Explore Customers</a>
+</div>
+
+<div class="card">
+<h3>📚 Teach Ugandan Languages</h3>
+<p class="small">Share Luganda and other Ugandan languages with people around the world.</p>
+<a class="action green" href="#languages">Explore Teaching</a>
+</div>
+
+<div class="card">
+<h3>💰 My Earnings</h3>
+<p class="small">View your completed services, earnings and account history when connected.</p>
+<a class="action light" href="#earnings">View Earnings</a>
+</div>
+
+<div class="card">
+<h3>🏦 Withdrawals</h3>
+<p class="small">Your withdrawal history and available withdrawal options will appear here.</p>
+<a class="action gold" href="#withdrawals">View Withdrawals</a>
+</div>
+</div>
+
+<h2 class="section-title" id="customers">Foreign Customers</h2>
+<div class="customer">
+<h3>🌍 Meet Customers From Around The World</h3>
+<p class="small">Foreign customer profiles, profile pictures, countries, availability and service prices will appear here when the customer database is connected.</p>
+</div>
+
+<h2 class="section-title" id="languages">Language Teaching</h2>
+<div class="customer">
+<h3>📖 Share Your Language Skills</h3>
+<p class="small">Your selected teaching language and available teaching opportunities will appear here after your profile and member account are connected.</p>
+</div>
+
+<h2 class="section-title" id="earnings">Earnings History</h2>
+<div class="customer">
+<p class="small">Your completed services and verified earnings will be listed here once the secure earnings system is connected.</p>
+</div>
+
+<h2 class="section-title" id="withdrawals">Withdrawal History</h2>
+<div class="customer">
+<p class="small">Your withdrawal requests and completed withdrawals will appear here once the account system is connected.</p>
+</div>
+
+</main>
+
+<footer>
+<strong>Global Friends Uganda</strong><br>
+Connect With The World. Share Your Skills.<br>
+© 2026 Global Friends Uganda. All rights reserved.
+</footer>
+
+</body>
+</html>
