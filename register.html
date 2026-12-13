@@ -1,0 +1,124 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Register | Global Friends Uganda</title>
+  <style>
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      padding: 25px 15px;
+      font-family: Arial, sans-serif;
+      background: linear-gradient(135deg, #e5f4ff, #ffffff);
+      color: #18324b;
+    }
+    .container {
+      max-width: 430px;
+      margin: 30px auto;
+      padding: 28px 22px;
+      background: white;
+      border-radius: 17px;
+      box-shadow: 0 5px 22px #00000012;
+    }
+    h1 {
+      color: #0879d9;
+      text-align: center;
+      font-size: 25px;
+    }
+    .subtitle {
+      text-align: center;
+      color: #60758a;
+      margin-bottom: 25px;
+    }
+    label {
+      display: block;
+      font-weight: bold;
+      margin: 15px 0 7px;
+    }
+    input {
+      width: 100%;
+      padding: 14px;
+      border: 1px solid #cbd9e5;
+      border-radius: 9px;
+      font-size: 16px;
+    }
+    button {
+      width: 100%;
+      padding: 15px;
+      margin-top: 23px;
+      border: none;
+      border-radius: 30px;
+      background: #0879d9;
+      color: white;
+      font-size: 17px;
+      font-weight: bold;
+    }
+    .message {
+      text-align: center;
+      margin-top: 18px;
+      font-size: 14px;
+    }
+    a { color: #0879d9; text-decoration: none; }
+    .home { text-align: center; margin-top: 20px; }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <h1>Create Your Account</h1>
+    <p class="subtitle">Join Global Friends Uganda</p>
+
+    <form id="registerForm">
+      <label for="username">Username</label>
+      <input id="username" name="username" type="text"
+        placeholder="Enter your username" required minlength="3">
+
+      <label for="phone">Phone Number</label>
+      <input id="phone" name="phone" type="tel"
+        placeholder="Enter your phone number" required>
+
+      <label for="password">Password</label>
+      <input id="password" name="password" type="password"
+        placeholder="Create a password" required minlength="8">
+
+      <label for="confirmPassword">Confirm Password</label>
+      <input id="confirmPassword" name="confirmPassword"
+        type="password" placeholder="Enter password again"
+        required minlength="8">
+
+      <button type="submit">Create Account</button>
+    </form>
+
+    <p class="message" id="message"></p>
+
+    <p class="message">
+      Already registered? <a href="login.html">Login here</a>
+    </p>
+
+    <p class="home">
+      <a href="index.html">← Back to Homepage</a>
+    </p>
+  </div>
+
+  <script>
+    document.getElementById("registerForm").addEventListener("submit", function(event) {
+      event.preventDefault();
+
+      const password = document.getElementById("password").value;
+      const confirmPassword = document.getElementById("confirmPassword").value;
+      const message = document.getElementById("message");
+
+      if (password !== confirmPassword) {
+        message.style.color = "red";
+        message.textContent = "Your passwords do not match.";
+        return;
+      }
+
+      message.style.color = "#b45309";
+      message.textContent =
+        "Registration is not connected yet. Please wait for the secure account system to be added.";
+    });
+  </script>
+</body>
+</html>
