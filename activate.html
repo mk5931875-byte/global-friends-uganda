@@ -51,9 +51,7 @@
       font-size: 30px;
     }
 
-    .price span {
-      font-size: 14px;
-    }
+    .price span { font-size: 14px; }
 
     .payment {
       padding: 18px;
@@ -89,6 +87,60 @@
       padding: 13px;
       border-radius: 9px;
       font-size: 14px;
+    }
+
+    .submit-section {
+      margin-top: 24px;
+      padding: 18px;
+      background: #eff8ff;
+      border-radius: 12px;
+    }
+
+    .submit-section h2 {
+      color: #0879d9;
+      font-size: 19px;
+    }
+
+    label {
+      display: block;
+      margin: 14px 0 7px;
+      font-weight: bold;
+      color: #075ca8;
+    }
+
+    input {
+      width: 100%;
+      padding: 13px;
+      border: 1px solid #b8cbdc;
+      border-radius: 8px;
+      font-size: 16px;
+    }
+
+    button {
+      width: 100%;
+      padding: 14px;
+      margin-top: 16px;
+      background: #0879d9;
+      color: white;
+      border: none;
+      border-radius: 30px;
+      font-size: 16px;
+      font-weight: bold;
+      cursor: pointer;
+    }
+
+    button:disabled {
+      opacity: 0.6;
+      cursor: not-allowed;
+    }
+
+    #message {
+      margin-top: 14px;
+      padding: 12px;
+      border-radius: 8px;
+      font-size: 14px;
+      display: none;
+      overflow-wrap: anywhere;
     }
 
     a.button {
@@ -171,11 +223,146 @@
       the payment has been securely verified.
     </div>
 
+    <div class="submit-section">
+      <h2>Submit Your Payment Reference</h2>
+
+      <p>
+        After making your payment, enter the transaction
+        ID shown in your Airtel Money confirmation message.
+      </p>
+
+      <form id="paymentForm">
+        <label for="transactionId">Airtel Money Transaction ID</label>
+
+        <input
+          type="text"
+          id="transactionId"
+          placeholder="Enter your transaction ID"
+          maxlength="100"
+          required
+          autocomplete="off"
+        >
+
+        <button type="submit" id="submitButton">
+          Submit Payment for Verification
+        </button>
+      </form>
+
+      <div id="message" role="status" aria-live="polite"></div>
+    </div>
+
     <a class="button" href="login.html">Go to Member Login</a>
 
     <p class="back">
       <a href="index.html">← Back to Homepage</a>
     </p>
   </div>
+
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="supabase-config.js"></script>
+
+  <script>
+    const form = document.getElementById("paymentForm");
+    const transactionInput = document.getElementById("transactionId");
+    const submitButton = document.getElementById("submitButton");
+    const messageBox = document.getElementById("message");
+
+    function showMessage(message, success) {
+      messageBox.style.display = "block";
+      messageBox.textContent = message;
+      messageBox.style.background = success ? "#e8f7e9" : "#fff0f0";
+      messageBox.style.color = success ? "#17652b" : "#a32121";
+    }
+
+    async function checkLogin() {
+      if (!window.gfSupabase) {
+        showMessage(
+          "The connection could not load. Please refresh the page and try again.",
+          false
+        );
+        submitButton.disabled = true;
+        return;
+      }
+
+      const { data, error } = await window.gfSupabase.auth.getSession();
+
+      if (error || !data.session) {
+        window.location.href = "login.html";
+        return;
+      }
+    }
+
+    checkLogin();
+
+    form.addEventListener("submit", async function(event) {
+      event.preventDefault();
+
+      const transactionId = transactionInput.value.trim();
+
+      if (!transactionId) {
+        showMessage("Please enter your Airtel Money transaction ID.", false);
+        return;
+      }
+
+      if (!window.gfSupabase) {
+        showMessage("Database connection is unavailable. Please refresh the page.", false);
+        return;
+      }
+
+      submitButton.disabled = true;
+      submitButton.textContent = "Submitting...";
+
+      try {
+        const { data: sessionData, error: sessionError } =
+          await window.gfSupabase.auth.getSession();
+
+        if (sessionError || !sessionData.session) {
+          window.location.href = "login.html";
+          return;
+        }
+
+        const user = sessionData.session.user;
+
+        const { error } = await window.gfSupabase
+          .from("activation_payments")
+          .insert({
+            user_id: user.id,
+            amount: 18000,
+            transaction_id: transactionId
+          });
+
+        if (error) {
+          if (error.code === "23505") {
+            showMessage(
+              "This transaction ID has already been submitted. Please check your receipt.",
+              false
+            );
+          } else {
+            showMessage(
+              "Submission failed: " + error.message,
+              false
+            );
+          }
+          return;
+        }
+
+        showMessage(
+          "Your payment reference has been submitted successfully. Your payment is pending admin verification. Your account is not active yet.",
+          true
+        );
+
+        transactionInput.value = "";
+
+      } catch (error) {
+        showMessage(
+          "Something went wrong. Please try again.",
+          false
+        );
+      } finally {
+        submitButton.disabled = false;
+        submitButton.textContent = "Submit Payment for Verification";
+      }
+    });
+  </script>
 </body>
 </html>
