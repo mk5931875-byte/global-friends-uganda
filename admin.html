@@ -1,3 +1,4 @@
+
 <!DOCTYPE html>
 <html lang="en">
 <head>
@@ -38,7 +39,6 @@ a{color:#07549a}
 <h2>GLOBAL FRIENDS UGANDA</h2>
 <div>ADMINISTRATOR CONTROL CENTRE</div>
 </header>
-
 <main>
 <section class="card">
 <h3>Welcome, Administrator!</h3>
@@ -47,7 +47,6 @@ a{color:#07549a}
 <button id="refresh" onclick="loadDashboard()" disabled>Refresh Records</button>
 <button onclick="signOut()">Sign Out</button>
 </section>
-
 <div id="dashboard" style="display:none">
 <section class="card">
 <h3>Website Overview</h3>
@@ -58,13 +57,11 @@ a{color:#07549a}
 <div class="stat">Payment Records<strong id="records">—</strong></div>
 </div>
 </section>
-
 <section class="card">
 <h3>Member Management</h3>
 <p class="muted">All registered members, including active and inactive accounts.</p>
 <div id="memberList">Loading member records...</div>
 </section>
-
 <section class="card">
 <h3>Payment Management</h3>
 <p>Check each Airtel Money transaction in your merchant records before approving it.</p>
@@ -73,20 +70,17 @@ Only approve payments you have independently confirmed as received. A submitted 
 </div>
 <div id="payments">Loading payment records...</div>
 </section>
-
 <section class="card">
 <h3>Other Administration Areas</h3>
 <p>Foreign Customer Management: Not connected yet.</p>
 <p>Earnings and Withdrawals: Not connected yet.</p>
 </section>
 </div>
-
 <section class="card">
 <p class="muted">Global Friends Uganda — Private Administration Area</p>
 <a href="index.html">← Back to Website Homepage</a>
 </section>
 </main>
-
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="supabase-config.js"></script>
 <script>
