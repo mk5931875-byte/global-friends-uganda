@@ -1,15 +1,8 @@
-(function () {
-  const SUPABASE_URL = "https://cffeawvrphmfwibapyyy.supabase.co";
+window.GF_SUPABASE_URL = "https://cffeawvrphmfwibapyyy.supabase.co";
 
-  const SUPABASE_PUBLISHABLE_KEY = "PASTE_YOUR_COPIED_KEY_HERE";
+window.GF_SUPABASE_KEY = "sb_publishable_WoODSLZ3OBkDG8p9pbmwPg_A8KQHoL4";
 
-  if (!window.supabase) {
-    console.error("Supabase library is not loaded.");
-    return;
-  }
-
-  window.gfSupabase = window.supabase.createClient(
-    SUPABASE_URL,
-    SUPABASE_sb_publishable_WoODSLZ3OBkDG8p9pbmwPg_A8KQHoL4
-  );
-})();
+window.gfSupabase = window.supabase.createClient(
+  window.GF_SUPABASE_URL,
+  window.GF_SUPABASE_KEY
+);
