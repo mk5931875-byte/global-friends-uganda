@@ -1,4 +1,3 @@
-
 <!DOCTYPE html>
 <html lang="en">
 <head>
@@ -23,10 +22,14 @@ button:disabled{background:#999;cursor:not-allowed}
 .notice{padding:12px;border-radius:8px;background:#fff3cd;color:#674d00;margin:12px 0}
 .success{color:#087443}
 .error{color:#b42318}
-.payment{border:1px solid #dce6ef;padding:13px;border-radius:9px;margin:12px 0;overflow-wrap:anywhere}
-.payment p{margin:7px 0}
+.payment,.member{border:1px solid #dce6ef;padding:13px;border-radius:9px;margin:12px 0;overflow-wrap:anywhere}
+.payment p,.member p{margin:7px 0}
 #status{font-weight:bold}
 a{color:#07549a}
+.member-status{display:inline-block;padding:5px 9px;border-radius:20px;font-size:13px;font-weight:bold}
+.active{background:#d9f5e5;color:#087443}
+.inactive{background:#fff0d6;color:#805000}
+.missing{background:#fce1e1;color:#a11}
 @media(max-width:480px){.stats{grid-template-columns:1fr}}
 </style>
 </head>
@@ -57,6 +60,12 @@ a{color:#07549a}
 </section>
 
 <section class="card">
+<h3>Member Management</h3>
+<p class="muted">All registered members, including active and inactive accounts.</p>
+<div id="memberList">Loading member records...</div>
+</section>
+
+<section class="card">
 <h3>Payment Management</h3>
 <p>Check each Airtel Money transaction in your merchant records before approving it.</p>
 <div class="notice">
@@ -67,7 +76,6 @@ Only approve payments you have independently confirmed as received. A submitted 
 
 <section class="card">
 <h3>Other Administration Areas</h3>
-<p>Member Management: Not connected yet.</p>
 <p>Foreign Customer Management: Not connected yet.</p>
 <p>Earnings and Withdrawals: Not connected yet.</p>
 </section>
@@ -94,6 +102,13 @@ function escapeHTML(value) {
   return String(value ?? "").replace(/[&<>"']/g, function(c) {
     return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c];
   });
+}
+
+function formatDate(value) {
+  if (!value) return "Not available";
+  const date = new Date(value);
+  if (Number.isNaN(date.getTime())) return "Not available";
+  return date.toLocaleString();
 }
 
 async function startDashboard() {
@@ -133,19 +148,25 @@ async function loadDashboard() {
   if (!db) return;
 
   document.getElementById("payments").textContent = "Loading payment records...";
+  document.getElementById("memberList").textContent = "Loading member records...";
 
   const results = await Promise.all([
     db.from("profiles").select("*", {count:"exact",head:true}),
     db.from("member_accounts").select("*", {count:"exact",head:true}).eq("activation_status","active"),
     db.from("activation_payments").select("*", {count:"exact",head:true}),
-    db.from("activation_payments").select("*").order("created_at",{ascending:false})
+    db.from("activation_payments").select("*").order("created_at",{ascending:false}),
+    db.from("profiles").select("username,phone_number,created_at,user_id").order("created_at",{ascending:false}),
+    db.from("member_accounts").select("user_id,activation_status,activated_at")
   ]);
 
-  const [members, activated, records, payments] = results;
+  const [members, activated, records, payments, profiles, accounts] = results;
 
-  if (members.error || activated.error || records.error || payments.error) {
+  if (members.error || activated.error || records.error || payments.error ||
+      profiles.error || accounts.error) {
     document.getElementById("payments").textContent =
       "Could not load records. Please check database permissions and try Refresh Records.";
+    document.getElementById("memberList").textContent =
+      "Could not load member records. Please check database permissions and try Refresh Records.";
     return;
   }
 
@@ -157,6 +178,53 @@ async function loadDashboard() {
   document.getElementById("records").textContent = records.count ?? "—";
   document.getElementById("pending").textContent = pendingCount;
 
+  displayMembers(profiles.data || [], accounts.data || []);
+  displayPayments(rows);
+}
+
+function displayMembers(profiles, accounts) {
+  const container = document.getElementById("memberList");
+  container.innerHTML = "";
+
+  if (!profiles.length) {
+    container.textContent = "No registered members found.";
+    return;
+  }
+
+  const accountMap = new Map();
+  accounts.forEach(account => {
+    accountMap.set(account.user_id, account);
+  });
+
+  profiles.forEach(profile => {
+    const account = accountMap.get(profile.user_id);
+    const activationStatus = account?.activation_status || "missing";
+    const isActive = activationStatus === "active";
+
+    const item = document.createElement("div");
+    item.className = "member";
+
+    const statusClass = isActive ? "active" :
+      activationStatus === "missing" ? "missing" : "inactive";
+
+    const statusText = isActive ? "ACTIVE" :
+      activationStatus === "missing" ? "ACCOUNT RECORD MISSING" :
+      "INACTIVE";
+
+    item.innerHTML = `
+      <p><strong>Username:</strong> ${escapeHTML(profile.username || "Not provided")}</p>
+      <p><strong>Phone Number:</strong> ${escapeHTML(profile.phone_number || "Not provided")}</p>
+      <p><strong>Registration Date:</strong> ${escapeHTML(formatDate(profile.created_at))}</p>
+      <p><strong>Activation:</strong>
+        <span class="member-status ${statusClass}">${statusText}</span>
+      </p>
+    `;
+
+    container.appendChild(item);
+  });
+}
+
+function displayPayments(rows) {
   const container = document.getElementById("payments");
 
   if (!rows.length) {
