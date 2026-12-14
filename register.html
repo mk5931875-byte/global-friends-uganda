@@ -54,11 +54,17 @@
       color: white;
       font-size: 17px;
       font-weight: bold;
+      cursor: pointer;
+    }
+    button:disabled {
+      opacity: 0.6;
+      cursor: wait;
     }
     .message {
       text-align: center;
       margin-top: 18px;
       font-size: 14px;
+      overflow-wrap: anywhere;
     }
     a { color: #0879d9; text-decoration: none; }
     .home { text-align: center; margin-top: 20px; }
@@ -72,25 +78,29 @@
     <form id="registerForm">
       <label for="username">Username</label>
       <input id="username" name="username" type="text"
-        placeholder="Enter your username" required minlength="3">
+        placeholder="Enter your username"
+        required minlength="3" maxlength="30"
+        autocomplete="username">
 
       <label for="phone">Phone Number</label>
       <input id="phone" name="phone" type="tel"
-        placeholder="Enter your phone number" required>
+        placeholder="Example: 0771234567"
+        required autocomplete="tel">
 
       <label for="password">Password</label>
       <input id="password" name="password" type="password"
-        placeholder="Create a password" required minlength="8">
+        placeholder="Create a password"
+        required minlength="8" autocomplete="new-password">
 
       <label for="confirmPassword">Confirm Password</label>
       <input id="confirmPassword" name="confirmPassword"
         type="password" placeholder="Enter password again"
-        required minlength="8">
+        required minlength="8" autocomplete="new-password">
 
-      <button type="submit">Create Account</button>
+      <button id="registerButton" type="submit">Create Account</button>
     </form>
 
-    <p class="message" id="message"></p>
+    <p class="message" id="message" role="status" aria-live="polite"></p>
 
     <p class="message">
       Already registered? <a href="login.html">Login here</a>
@@ -101,13 +111,30 @@
     </p>
   </div>
 
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="./supabase-config.js"></script>
+
   <script>
-    document.getElementById("registerForm").addEventListener("submit", function(event) {
+    const form = document.getElementById("registerForm");
+    const message = document.getElementById("message");
+    const button = document.getElementById("registerButton");
+
+    form.addEventListener("submit", async function(event) {
       event.preventDefault();
 
+      const username = document.getElementById("username").value.trim();
+      const phoneInput = document.getElementById("phone").value.trim();
       const password = document.getElementById("password").value;
-      const confirmPassword = document.getElementById("confirmPassword").value;
-      const message = document.getElementById("message");
+      const confirmPassword =
+        document.getElementById("confirmPassword").value;
+
+      message.textContent = "";
+
+      if (username.length < 3) {
+        message.style.color = "red";
+        message.textContent = "Username must have at least 3 characters.";
+        return;
+      }
 
       if (password !== confirmPassword) {
         message.style.color = "red";
@@ -115,9 +142,65 @@
         return;
       }
 
-      message.style.color = "#b45309";
-      message.textContent =
-        "Registration is not connected yet. Please wait for the secure account system to be added.";
+      let digits = phoneInput.replace(/\D/g, "");
+
+      if (digits.startsWith("0") && digits.length === 10) {
+        digits = "256" + digits.substring(1);
+      }
+
+      if (!digits.startsWith("256") || digits.length !== 12) {
+        message.style.color = "red";
+        message.textContent =
+          "Enter a valid Ugandan number, such as 0771234567.";
+        return;
+      }
+
+      if (!window.gfSupabase) {
+        message.style.color = "red";
+        message.textContent =
+          "Connection problem. Please refresh and try again.";
+        return;
+      }
+
+      button.disabled = true;
+      button.textContent = "Creating account...";
+
+      try {
+        const internalEmail =
+          "phone" + digits + "@globalfriendsuganda.com";
+
+        const { data, error } =
+          await window.gfSupabase.auth.signUp({
+            email: internalEmail,
+            password: password,
+            options: {
+              data: {
+                username: username,
+                phone_number: "+" + digits
+              }
+            }
+          });
+
+        if (error) throw error;
+
+        if (!data.user) {
+          throw new Error("Account creation could not be confirmed.");
+        }
+
+        message.style.color = "green";
+        message.textContent =
+          "Your account was created successfully! You can now log in.";
+
+        form.reset();
+
+      } catch (error) {
+        message.style.color = "red";
+        message.textContent =
+          error.message || "Registration failed. Please try again.";
+      } finally {
+        button.disabled = false;
+        button.textContent = "Create Account";
+      }
     });
   </script>
 </body>
