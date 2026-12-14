@@ -35,12 +35,10 @@ footer{text-align:center;padding:24px;color:#617487}
 </style>
 </head>
 <body>
-
 <header>
 <h1>GLOBAL FRIENDS UGANDA</h1>
 <p>ADMINISTRATOR CONTROL CENTRE</p>
 </header>
-
 <main>
 <section class="card">
 <h2>Welcome, Administrator!</h2>
@@ -61,7 +59,7 @@ footer{text-align:center;padding:24px;color:#617487}
 <h2>Payment Management</h2>
 <p>Review activation payments and verify Airtel Money receipts before approval.</p>
 <div class="notice">
-Activation fee: UGX 18,000. Never approve a payment until you confirm that the money was actually received.
+Activation fee: UGX 18,000. Only approve payments after confirming that the money was actually received.
 </div>
 <div class="table-wrap">
 <table>
@@ -87,17 +85,14 @@ Activation fee: UGX 18,000. Never approve a payment until you confirm that the m
 <h2>Member Management</h2>
 <p>Member activation is updated through the secure payment approval process.</p>
 </section>
-
 <section class="card">
 <h2>Foreign Customer Management</h2>
 <p>Foreign customer management will be connected separately.</p>
 </section>
-
 <section class="card">
 <h2>Earnings and Withdrawals</h2>
 <p>Wallet and withdrawal management will be connected separately.</p>
 </section>
-
 <section class="card">
 <h2>Activation and Welcome Bonus</h2>
 <p>One-time activation payment: <strong>UGX 18,000</strong>.</p>
@@ -105,15 +100,12 @@ Activation fee: UGX 18,000. Never approve a payment until you confirm that the m
 <p>The database prevents duplicate welcome bonuses.</p>
 </section>
 </main>
-
 <footer>GLOBAL FRIENDS UGANDA | PRIVATE ADMINISTRATION AREA</footer>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="supabase-config.js"></script>
-
 <script>
 (async function(){
-
 const $=id=>document.getElementById(id);
 const message=$('message');
 let client=null;
@@ -122,44 +114,32 @@ function showMessage(text,type){
  message.className=type;
  message.textContent=text;
 }
-
 function safe(value){
  return String(value??'').replace(/[&<>"']/g,c=>({
- '&':'&amp;',
- '<':'&lt;',
- '>':'&gt;',
- '"':'&quot;',
- "'":'&#39;'
+ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'
  })[c]);
 }
-
 function formatDate(value){
  if(!value)return '—';
  const d=new Date(value);
  return isNaN(d)?'—':d.toLocaleString();
 }
-
 function updateCounts(rows){
  $('totalPayments').textContent=rows.length;
  $('pendingPayments').textContent=rows.filter(p=>p.status==='pending').length;
  $('approvedPayments').textContent=rows.filter(p=>p.status==='approved').length;
  $('rejectedPayments').textContent=rows.filter(p=>p.status==='rejected').length;
 }
-
 function displayPayments(rows){
  const body=$('paymentsBody');
-
  if(!rows.length){
   body.innerHTML='<tr><td colspan="7">No payment records found.</td></tr>';
   return;
  }
-
  body.innerHTML=rows.map(p=>{
   const test=String(p.transaction_id||'').trim().toUpperCase()==='TEST123456';
   const review=p.status==='pending'&&!test&&Number(p.amount)===18000;
-
   let actions='—';
-
   if(test){
    actions='<strong>TEST PAYMENT - DO NOT APPROVE</strong>';
   }else if(review){
@@ -168,7 +148,6 @@ function displayPayments(rows){
   }else if(p.status==='pending'){
    actions='<strong>Check payment details</strong>';
   }
-
   return '<tr>'+
   '<td>'+safe(p.id)+'</td>'+
   '<td>'+safe(p.user_id)+'</td>'+
@@ -176,73 +155,48 @@ function displayPayments(rows){
   '<td>'+safe(p.transaction_id)+'</td>'+
   '<td>'+safe(p.status)+'</td>'+
   '<td>'+safe(formatDate(p.created_at))+'</td>'+
-  '<td>'+actions+'</td>'+
-  '</tr>';
+  '<td>'+actions+'</td></tr>';
  }).join('');
 }
-
 async function loadPayments(){
  $('refreshBtn').disabled=true;
  showMessage('Loading payment records...','info');
-
- const {data,error}=await client
- .from('activation_payments')
- .select('id,user_id,amount,transaction_id,status,created_at')
- .order('created_at',{ascending:false});
-
+ const {data,error}=await client.from('activation_payments')
+  .select('id,user_id,amount,transaction_id,status,created_at')
+  .order('created_at',{ascending:false});
  $('refreshBtn').disabled=false;
-
  if(error){
   showMessage('Could not load payment records: '+error.message,'error');
   return;
  }
-
  updateCounts(data||[]);
  displayPayments(data||[]);
  showMessage('Payment records loaded. Verify every payment before approving.','success');
 }
-
 async function reviewPayment(id,decision){
  const action=decision==='approve'?'approve':'reject';
-
- if(!confirm('Are you sure you want to '+action+' payment #'+id+'?')){
-  return;
- }
-
+ if(!confirm('Are you sure you want to '+action+' payment #'+id+'?'))return;
  showMessage('Processing payment review...','info');
-
- const {data,error}=await client.rpc(
-  'admin_review_activation_payment',
-  {
-   p_payment_id:Number(id),
-   p_decision:decision
-  }
- );
-
+ const {data,error}=await client.rpc('admin_review_activation_payment',{
+  p_payment_id:Number(id),
+  p_decision:decision
+ });
  if(error){
   showMessage('Payment review failed: '+error.message,'error');
   return;
  }
-
  if(!data||data.success!==true){
   showMessage('The database did not confirm the action. Refresh and check.','error');
   return;
  }
-
- showMessage(
-  decision==='approve'
+ showMessage(decision==='approve'
   ?'Payment approved. Member activated. Welcome bonus recorded if not previously credited.'
-  :'Payment rejected.',
-  'success'
- );
-
+  :'Payment rejected.','success');
  await loadPayments();
 }
-
 $('paymentsBody').addEventListener('click',async function(e){
  const button=e.target.closest('button[data-action]');
  if(!button)return;
-
  button.disabled=true;
  try{
   await reviewPayment(button.dataset.id,button.dataset.action);
@@ -250,59 +204,41 @@ $('paymentsBody').addEventListener('click',async function(e){
   button.disabled=false;
  }
 });
-
 $('refreshBtn').addEventListener('click',loadPayments);
-
 $('logoutBtn').addEventListener('click',async function(){
  await client.auth.signOut();
  location.href='login.html';
 });
-
 try{
-
  if(!window.gfSupabase){
   throw new Error('Supabase connection missing. Check supabase-config.js.');
  }
-
  client=window.gfSupabase;
-
  const {data:{session},error:sessionError}=await client.auth.getSession();
-
  if(sessionError)throw sessionError;
-
  if(!session){
   location.href='login.html';
   return;
  }
-
  const {data:admin,error:adminError}=await client
- .from('admin_users')
- .select('user_id')
- .eq('user_id',session.user.id)
- .maybeSingle();
-
+  .from('admin_users').select('user_id')
+  .eq('user_id',session.user.id).maybeSingle();
  if(adminError)throw adminError;
-
  if(!admin){
   $('adminStatus').textContent='Administrator access denied.';
   showMessage('This account is not registered as an administrator.','error');
   await client.auth.signOut();
   return;
  }
-
  $('adminStatus').textContent='Administrator verified. Secure database connection established.';
  $('refreshBtn').disabled=false;
  $('logoutBtn').disabled=false;
-
  await loadPayments();
-
 }catch(error){
  $('adminStatus').textContent='Dashboard connection could not be verified.';
  showMessage(error.message||'Unexpected connection error.','error');
 }
-
 })();
 </script>
-
 </body>
 </html>
