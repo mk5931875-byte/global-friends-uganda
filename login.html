@@ -2,141 +2,181 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Login | Global Friends Uganda</title>
-  <style>
-    * { box-sizing: border-box; }
-
-    body {
-      margin: 0;
-      padding: 25px 15px;
-      font-family: Arial, sans-serif;
-      background: linear-gradient(135deg, #e5f4ff, #ffffff);
-      color: #18324b;
-    }
-
-    .container {
-      max-width: 430px;
-      margin: 35px auto;
-      padding: 28px 22px;
-      background: white;
-      border-radius: 17px;
-      box-shadow: 0 5px 22px #00000012;
-    }
-
-    h1 {
-      color: #0879d9;
-      text-align: center;
-      font-size: 27px;
-    }
-
-    .subtitle {
-      text-align: center;
-      color: #60758a;
-      margin-bottom: 25px;
-    }
-
-    label {
-      display: block;
-      font-weight: bold;
-      margin: 16px 0 7px;
-    }
-
-    input {
-      width: 100%;
-      padding: 14px;
-      border: 1px solid #cbd9e5;
-      border-radius: 9px;
-      font-size: 16px;
-    }
-
-    button {
-      width: 100%;
-      padding: 15px;
-      margin-top: 23px;
-      border: none;
-      border-radius: 30px;
-      background: #0879d9;
-      color: white;
-      font-size: 17px;
-      font-weight: bold;
-    }
-
-    .message {
-      text-align: center;
-      margin-top: 18px;
-      font-size: 14px;
-    }
-
-    a {
-      color: #0879d9;
-      text-decoration: none;
-    }
-
-    .home {
-      text-align: center;
-      margin-top: 20px;
-    }
-  </style>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Login | Global Friends Uganda</title>
+<style>
+* { box-sizing: border-box; }
+body {
+  margin: 0;
+  padding: 25px 15px;
+  font-family: Arial, sans-serif;
+  background: linear-gradient(135deg, #e5f4ff, #ffffff);
+  color: #18324b;
+}
+.container {
+  max-width: 430px;
+  margin: 35px auto;
+  padding: 28px 22px;
+  background: white;
+  border-radius: 17px;
+  box-shadow: 0 5px 22px #00000012;
+}
+h1 { color: #0879d9; text-align: center; font-size: 27px; }
+.subtitle { text-align: center; color: #60758a; margin-bottom: 25px; }
+label { display: block; font-weight: bold; margin: 16px 0 7px; }
+input {
+  width: 100%;
+  padding: 14px;
+  border: 1px solid #cbd9e5;
+  border-radius: 9px;
+  font-size: 16px;
+}
+button {
+  width: 100%;
+  padding: 15px;
+  margin-top: 23px;
+  border: none;
+  border-radius: 30px;
+  background: #0879d9;
+  color: white;
+  font-size: 17px;
+  font-weight: bold;
+}
+button:disabled { opacity: 0.6; }
+.message { text-align: center; margin-top: 18px; font-size: 14px; }
+a { color: #0879d9; text-decoration: none; }
+.home { text-align: center; margin-top: 20px; }
+</style>
 </head>
-
 <body>
-  <div class="container">
-    <h1>Welcome Back!</h1>
-    <p class="subtitle">Login to Global Friends Uganda</p>
+<div class="container">
+  <h1>Welcome Back!</h1>
+  <p class="subtitle">Login to Global Friends Uganda</p>
 
-    <form id="loginForm">
-      <label for="username">Username</label>
-      <input
-        id="username"
-        name="username"
-        type="text"
-        placeholder="Enter your username"
-        required
-      >
+  <form id="loginForm">
+    <label for="username">Username</label>
+    <input id="username" name="username" type="text"
+      placeholder="Enter your username" required>
 
-      <label for="phone">Phone Number</label>
-      <input
-        id="phone"
-        name="phone"
-        type="tel"
-        placeholder="Enter your phone number"
-        required
-      >
+    <label for="phone">Phone Number</label>
+    <input id="phone" name="phone" type="tel"
+      placeholder="Enter your phone number" required>
 
-      <label for="password">Password</label>
-      <input
-        id="password"
-        name="password"
-        type="password"
-        placeholder="Enter your password"
-        required
-      >
+    <label for="password">Password</label>
+    <input id="password" name="password" type="password"
+      placeholder="Enter your password" required>
 
-      <button type="submit">Login</button>
-    </form>
+    <button id="loginButton" type="submit">Login</button>
+  </form>
 
-    <p class="message" id="message"></p>
+  <p class="message" id="message" aria-live="polite"></p>
 
-    <p class="message">
-      Don't have an account?
-      <a href="register.html">Register here</a>
-    </p>
+  <p class="message">
+    Don't have an account?
+    <a href="register.html">Register here</a>
+  </p>
 
-    <p class="home">
-      <a href="index.html">← Back to Homepage</a>
-    </p>
-  </div>
+  <p class="home">
+    <a href="index.html">← Back to Homepage</a>
+  </p>
+</div>
 
-  <script>
-    document.getElementById("loginForm").addEventListener("submit", function(event) {
-      event.preventDefault();
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="./supabase-config.js"></script>
+<script>
+const form = document.getElementById("loginForm");
+const message = document.getElementById("message");
+const button = document.getElementById("loginButton");
 
-      document.getElementById("message").style.color = "#b45309";
-      document.getElementById("message").textContent =
-        "Login is not connected yet. The secure account system will be added next.";
+function showMessage(text, color) {
+  message.textContent = text;
+  message.style.color = color;
+}
+
+function normalizePhone(value) {
+  let digits = value.replace(/\D/g, "");
+  if (digits.startsWith("0")) {
+    digits = "256" + digits.substring(1);
+  }
+  if (!digits.startsWith("256") || digits.length !== 12) {
+    return null;
+  }
+  return digits;
+}
+
+form.addEventListener("submit", async function(event) {
+  event.preventDefault();
+
+  button.disabled = true;
+  button.textContent = "Logging in...";
+  showMessage("Please wait...", "#0879d9");
+
+  try {
+    if (!window.gfSupabase) {
+      throw new Error("The secure login system could not load. Please refresh and try again.");
+    }
+
+    const username = document.getElementById("username").value.trim();
+    const phone = normalizePhone(document.getElementById("phone").value);
+    const password = document.getElementById("password").value;
+
+    if (!phone) {
+      throw new Error("Please enter a valid Ugandan phone number.");
+    }
+
+    const internalEmail = "phone" + phone + "@globalfriendsuganda.com";
+
+    const { data, error } = await window.gfSupabase.auth.signInWithPassword({
+      email: internalEmail,
+      password: password
     });
-  </script>
+
+    if (error) throw error;
+
+    const { data: profile, error: profileError } = await window.gfSupabase
+      .from("profiles")
+      .select("username, phone_number")
+      .eq("user_id", data.user.id)
+      .maybeSingle();
+
+    if (profileError || !profile) {
+      await window.gfSupabase.auth.signOut();
+      throw new Error("Your member profile could not be verified. Please contact support.");
+    }
+
+    if (
+      String(profile.username || "").trim().toLowerCase() !== username.toLowerCase() ||
+      String(profile.phone_number || "").replace(/\D/g, "") !== phone
+    ) {
+      await window.gfSupabase.auth.signOut();
+      throw new Error("The username and phone number do not match this account.");
+    }
+
+    const { data: account, error: accountError } = await window.gfSupabase
+      .from("member_accounts")
+      .select("activation_status")
+      .eq("user_id", data.user.id)
+      .maybeSingle();
+
+    if (accountError) {
+      throw new Error("We could not check your activation status. Please try again.");
+    }
+
+    showMessage("Login successful. Redirecting...", "green");
+
+    if (!account || account.activation_status !== "active") {
+      window.location.href = "activate.html";
+    } else {
+      window.location.href = "dashboard.html";
+    }
+
+  } catch (error) {
+    showMessage(error.message || "Login failed. Please check your details.", "#b91c1c");
+    button.disabled = false;
+    button.textContent = "Login";
+  }
+});
+</script>
 </body>
 </html>
