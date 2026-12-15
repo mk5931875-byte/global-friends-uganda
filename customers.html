@@ -5,6 +5,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Foreign Customers | Global Friends Uganda</title>
+
 <style>
 *{box-sizing:border-box}
 body{margin:0;font-family:Arial,sans-serif;background:#f2f7fc;color:#18324b}
@@ -17,21 +18,22 @@ header p{margin:7px 0 0;font-size:13px}
 .intro p{line-height:1.6;margin:0}
 nav{display:flex;flex-wrap:wrap;gap:10px;margin:18px 0}
 nav a{background:white;color:#087fc4;text-decoration:none;padding:11px;border-radius:8px;font-size:13px;font-weight:bold}
-.notice{background:#fff4d6;color:#805500;padding:13px;border-radius:10px;font-size:13px;line-height:1.5;margin:15px 0}
+.notice{background:#fff4d6;color:#805500;padding:14px;border-radius:10px;font-size:13px;line-height:1.6;margin:15px 0}
 .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:16px}
 .card{background:white;padding:17px;border-radius:14px;box-shadow:0 3px 12px #173b5510;text-align:center}
 .photo{width:100px;height:100px;border-radius:50%;object-fit:cover;background:#e4f2fa;margin:0 auto 12px}
 .card h3{margin:7px 0;color:#18324b}
 .country{color:#718096;font-size:14px}
-.status{font-size:13px;font-weight:bold;margin:12px 0}
-.online{color:#159b68}
-.offline{color:#a05a20}
+.status{font-size:13px;font-weight:bold;margin:12px 0;color:#159b68}
 .price{font-size:18px;font-weight:bold;color:#087fc4;margin:12px 0}
-button{width:100%;border:0;background:#9aabb8;color:white;padding:12px;border-radius:9px;font-weight:bold}
+.price-note{font-size:11px;color:#718096;line-height:1.5}
+button{width:100%;border:0;background:#087fc4;color:white;padding:13px;border-radius:9px;font-weight:bold;cursor:pointer;margin-top:12px}
+button:disabled{opacity:.5}
 #message{padding:14px;background:white;border-radius:10px;margin:15px 0;line-height:1.5}
 footer{text-align:center;padding:25px;color:#718096;font-size:13px}
 </style>
 </head>
+
 <body>
 
 <header>
@@ -40,9 +42,10 @@ footer{text-align:center;padding:25px;color:#718096;font-size:13px}
 </header>
 
 <main class="container">
+
 <div class="intro">
 <h1>Meet People Around The World 🌍</h1>
-<p>Connect with international customers, exchange cultures, practise languages and build friendships across borders.</p>
+<p>Connect across cultures, practise languages and learn about different countries through conversations.</p>
 </div>
 
 <nav>
@@ -51,11 +54,17 @@ footer{text-align:center;padding:25px;color:#718096;font-size:13px}
 <a href="index.html">Home</a>
 </nav>
 
-<h2>Foreign Customers</h2>
-<p class="country">Explore customer profiles and their service earnings.</p>
+<div class="notice">
+<strong>Important conversation information:</strong>
+These profiles use AI-assisted conversational personas. They are not confirmation of real foreign customers. You can practise languages and exchange cultural information with them. AI conversations do not qualify for member earnings.
+</div>
+
+<h2>Foreign Customer Profiles</h2>
+<p class="country">Explore the available conversation profiles.</p>
 
 <div id="message">Checking your account...</div>
 <div class="grid" id="customerGrid"></div>
+
 </main>
 
 <footer>
@@ -66,6 +75,7 @@ Connect With The World. Share Your Skills.<br>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="supabase-config.js"></script>
+
 <script>
 const db = window.gfSupabase;
 const message = document.getElementById("message");
@@ -75,25 +85,23 @@ function showMessage(text){
   message.textContent = text;
 }
 
-function phoneDigits(value){
-  let digits = String(value || "").replace(/\D/g,"");
-  if(digits.startsWith("0")) digits = "256" + digits.slice(1);
-  return digits;
-}
-
 async function loadCustomers(){
+
   if(!db){
     showMessage("Database connection failed. Please try again later.");
     return;
   }
 
   try{
+
     const {data:sessionData,error:sessionError} =
       await db.auth.getSession();
 
     if(sessionError || !sessionData.session){
-      showMessage("Please log in to view foreign customers.");
-      setTimeout(()=>window.location.href="login.html",1800);
+      showMessage("Please log in to view conversation profiles.");
+      setTimeout(function(){
+        window.location.href = "login.html";
+      },1800);
       return;
     }
 
@@ -106,7 +114,6 @@ async function loadCustomers(){
       .maybeSingle();
 
     if(profileError || !profile){
-      await db.auth.signOut();
       showMessage("Your member profile could not be verified. Please log in again.");
       return;
     }
@@ -123,6 +130,7 @@ async function loadCustomers(){
     }
 
     if(!admin){
+
       const {data:account,error:accountError} = await db
         .from("member_accounts")
         .select("activation_status")
@@ -136,83 +144,120 @@ async function loadCustomers(){
 
       if(account.activation_status !== "active"){
         showMessage("Your account is not activated yet. Please activate your account first.");
-        setTimeout(()=>window.location.href="activate.html",2000);
+        setTimeout(function(){
+          window.location.href = "activate.html";
+        },2000);
         return;
       }
     }
 
-    showMessage("Loading customer profiles...");
+    showMessage("Loading conversation profiles...");
 
     const {data:customers,error:customerError} = await db
       .from("foreign_customers")
-      .select("id,name,country,photo_url,is_online,earning_per_service,service_type")
+      .select("id,name,country,photo_url,earning_per_service,service_type")
       .eq("is_active",true)
       .order("id",{ascending:true});
 
     if(customerError){
-      showMessage("Customer profiles could not be loaded. Please check database access policies.");
+      showMessage("Profiles could not be loaded. Please check database access policies.");
       return;
     }
 
     if(!customers || customers.length === 0){
-      showMessage("No active customer profiles are available yet.");
+      showMessage("No active conversation profiles are available.");
       return;
     }
 
     grid.innerHTML = "";
 
-    customers.forEach(customer=>{
+    customers.forEach(function(customer){
+
       const card = document.createElement("article");
       card.className = "card";
 
       const photo = document.createElement("img");
       photo.className = "photo";
-      photo.alt = "Customer profile picture";
-      photo.src = customer.photo_url || "";
+      photo.alt = customer.name + " profile picture";
+      photo.loading = "lazy";
+
+      if(customer.photo_url){
+        photo.src = customer.photo_url;
+      }else{
+        photo.style.display = "none";
+      }
+
       photo.onerror = function(){
         this.style.display = "none";
       };
 
       const name = document.createElement("h3");
-      name.textContent = customer.name || "Customer";
+      name.textContent = customer.name || "Conversation Profile";
 
       const country = document.createElement("div");
       country.className = "country";
       country.textContent = customer.country || "Country not provided";
 
       const status = document.createElement("div");
-      status.className = "status " + (customer.is_online ? "online" : "offline");
-      status.textContent = customer.is_online
-        ? "● Online"
-        : "● Offline";
+      status.className = "status";
+      status.textContent = "● AI-assisted conversation";
 
       const earning = document.createElement("div");
       earning.className = "price";
-      earning.textContent = customer.earning_per_service != null
+
+      earning.textContent =
+        customer.earning_per_service != null
         ? "UGX " + Number(customer.earning_per_service).toLocaleString("en-UG")
-        : "Earning not provided";
+        : "Amount not provided";
 
       const description = document.createElement("p");
-      description.className = "country";
-      description.textContent = "Your earning after completing the service";
+      description.className = "price-note";
+      description.textContent =
+        "Listed service amount. AI conversations do not generate this earning.";
 
       const button = document.createElement("button");
       button.type = "button";
-      button.disabled = true;
-      button.textContent = "Chat system not connected yet";
+      button.textContent = "START CHAT";
 
-      card.append(photo,name,country,status,earning,description,button);
+      button.addEventListener("click",function(){
+
+        window.location.href =
+          "chat.html?customer_id=" +
+          encodeURIComponent(customer.id);
+
+      });
+
+      card.append(
+        photo,
+        name,
+        country,
+        status,
+        earning,
+        description,
+        button
+      );
+
       grid.appendChild(card);
+
     });
 
-    showMessage(customers.length + " customer profiles loaded successfully.");
+    showMessage(
+      customers.length + " conversation profiles loaded successfully."
+    );
 
   }catch(error){
-    showMessage("Something went wrong while loading customer profiles. Please try again.");
+
+    console.error("Customer loading error:",error);
+
+    showMessage(
+      "Something went wrong while loading profiles. Please try again."
+    );
+
   }
 }
 
 loadCustomers();
 </script>
+
 </body>
 </html>
