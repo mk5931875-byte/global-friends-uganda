@@ -380,6 +380,31 @@ async function sendMessage(event){
 
   addMessage(data.message,"sent",data.created_at);
   input.value = "";
+
+  showStatus("Message sent. Waiting for a reply...");
+
+  try{
+    const {data:replyData,error:replyError} =
+      await db.functions.invoke("global-friends-auto-reply",{
+        body:{
+          session_id:sessionId,
+          message_id:data.id
+        }
+      });
+
+    if(replyError || !replyData || !replyData.success){
+      console.error("Automatic reply error:",replyError || replyData);
+      showStatus(
+        "Your message was saved, but the automatic reply could not be generated. Please try again."
+      );
+    }else{
+      showStatus("Your message and reply have been saved.");
+    }
+  }catch(error){
+    console.error(error);
+    showStatus("Your message was saved, but the automatic reply service could not be reached.");
+  }
+
   sendButton.disabled = false;
   input.focus();
 }
