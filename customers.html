@@ -11,41 +11,38 @@ body{margin:0;font-family:Arial,sans-serif;background:#f2f7fc;color:#18324b}
 header{background:#087fc4;color:white;padding:20px}
 header h2{margin:0}
 header p{margin:7px 0 0;font-size:13px}
-.container{max-width:1100px;margin:auto;padding:20px}
-.intro{background:linear-gradient(120deg,#087fc4,#36b8e8);color:white;padding:25px;border-radius:15px;margin-bottom:20px}
+.container{max-width:1100px;margin:auto;padding:18px}
+.intro{background:linear-gradient(120deg,#087fc4,#36b8e8);color:white;padding:23px;border-radius:15px;margin-bottom:20px}
 .intro h1{margin:0 0 10px}
 .intro p{line-height:1.6;margin:0}
-.notice{background:#fff4d6;color:#805500;padding:13px;border-radius:10px;font-size:13px;line-height:1.5;margin:15px 0}
-nav{display:flex;flex-wrap:wrap;gap:10px;margin:20px 0}
+nav{display:flex;flex-wrap:wrap;gap:10px;margin:18px 0}
 nav a{background:white;color:#087fc4;text-decoration:none;padding:11px;border-radius:8px;font-size:13px;font-weight:bold}
+.notice{background:#fff4d6;color:#805500;padding:13px;border-radius:10px;font-size:13px;line-height:1.5;margin:15px 0}
 .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:16px}
 .card{background:white;padding:17px;border-radius:14px;box-shadow:0 3px 12px #173b5510;text-align:center}
-.photo{width:95px;height:95px;border-radius:50%;background:#e4f2fa;margin:auto auto 12px;display:flex;align-items:center;justify-content:center;font-size:35px;color:#087fc4}
+.photo{width:100px;height:100px;border-radius:50%;object-fit:cover;background:#e4f2fa;margin:0 auto 12px}
 .card h3{margin:7px 0;color:#18324b}
 .country{color:#718096;font-size:14px}
-.status{color:#159b68;font-size:13px;font-weight:bold;margin:12px 0}
+.status{font-size:13px;font-weight:bold;margin:12px 0}
+.online{color:#159b68}
+.offline{color:#a05a20}
 .price{font-size:18px;font-weight:bold;color:#087fc4;margin:12px 0}
-button{width:100%;border:0;background:#087fc4;color:white;padding:13px;border-radius:9px;font-weight:bold;font-size:14px}
-button:disabled{background:#9aabb8}
+button{width:100%;border:0;background:#9aabb8;color:white;padding:12px;border-radius:9px;font-weight:bold}
+#message{padding:14px;background:white;border-radius:10px;margin:15px 0;line-height:1.5}
 footer{text-align:center;padding:25px;color:#718096;font-size:13px}
 </style>
 </head>
 <body>
+
 <header>
 <h2>🌍 Global Friends Uganda</h2>
 <p>Foreign Customer Directory</p>
 </header>
 
 <main class="container">
-
 <div class="intro">
 <h1>Meet People Around The World 🌍</h1>
 <p>Connect with international customers, exchange cultures, practise languages and build friendships across borders.</p>
-</div>
-
-<div class="notice">
-<strong>Customer directory preview</strong><br>
-These are sample profile cards to demonstrate the page design. The original customer profiles, photographs and prices will be added from your records.
 </div>
 
 <nav>
@@ -55,89 +52,10 @@ These are sample profile cards to demonstrate the page design. The original cust
 </nav>
 
 <h2>Foreign Customers</h2>
-<p class="country">A place for all 39 customer profiles.</p>
+<p class="country">Explore customer profiles and their service earnings.</p>
 
-<div class="grid">
-
-<div class="card">
-<div class="photo">👤</div>
-<h3>Emma Johnson</h3>
-<div class="country">🇬🇧 United Kingdom</div>
-<div class="status">● Available status to be connected</div>
-<div class="price">Service price pending</div>
-<button disabled>Start Chat</button>
-</div>
-
-<div class="card">
-<div class="photo">👤</div>
-<h3>James Wilson</h3>
-<div class="country">🇺🇸 United States</div>
-<div class="status">● Available status to be connected</div>
-<div class="price">Service price pending</div>
-<button disabled>Start Chat</button>
-</div>
-
-<div class="card">
-<div class="photo">👤</div>
-<h3>Sophie Martin</h3>
-<div class="country">🇦🇺 Australia</div>
-<div class="status">● Available status to be connected</div>
-<div class="price">Service price pending</div>
-<button disabled>Start Chat</button>
-</div>
-
-<div class="card">
-<div class="photo">👤</div>
-<h3>Michael Brown</h3>
-<div class="country">🇨🇦 Canada</div>
-<div class="status">● Available status to be connected</div>
-<div class="price">Service price pending</div>
-<button disabled>Start Chat</button>
-</div>
-
-<div class="card">
-<div class="photo">👤</div>
-<h3>Olivia Davis</h3>
-<div class="country">🇩🇪 Germany</div>
-<div class="status">● Available status to be connected</div>
-<div class="price">Service price pending</div>
-<button disabled>Start Chat</button>
-</div>
-
-<div class="card">
-<div class="photo">👤</div>
-<h3>Lucas Garcia</h3>
-<div class="country">🇫🇷 France</div>
-<div class="status">● Available status to be connected</div>
-<div class="price">Service price pending</div>
-<button disabled>Start Chat</button>
-</div>
-
-<div class="card">
-<div class="photo">👤</div>
-<h3>Isabella Wilson</h3>
-<div class="country">🇪🇸 Spain</div>
-<div class="status">● Available status to be connected</div>
-<div class="price">Service price pending</div>
-<button disabled>Start Chat</button>
-</div>
-
-<div class="card">
-<div class="photo">👤</div>
-<h3>Mateo Rossi</h3>
-<div class="country">🇮🇹 Italy</div>
-<div class="status">● Available status to be connected</div>
-<div class="price">Service price pending</div>
-<button disabled>Start Chat</button>
-</div>
-
-</div>
-
-<div class="notice" style="margin-top:22px">
-<strong>More customer profiles coming</strong><br>
-The remaining customer slots will be populated using your original 39 customer records. No missing names, photographs or prices will be invented.
-</div>
-
+<div id="message">Checking your account...</div>
+<div class="grid" id="customerGrid"></div>
 </main>
 
 <footer>
@@ -145,5 +63,156 @@ The remaining customer slots will be populated using your original 39 customer r
 Connect With The World. Share Your Skills.<br>
 © 2026 Global Friends Uganda
 </footer>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="supabase-config.js"></script>
+<script>
+const db = window.gfSupabase;
+const message = document.getElementById("message");
+const grid = document.getElementById("customerGrid");
+
+function showMessage(text){
+  message.textContent = text;
+}
+
+function phoneDigits(value){
+  let digits = String(value || "").replace(/\D/g,"");
+  if(digits.startsWith("0")) digits = "256" + digits.slice(1);
+  return digits;
+}
+
+async function loadCustomers(){
+  if(!db){
+    showMessage("Database connection failed. Please try again later.");
+    return;
+  }
+
+  try{
+    const {data:sessionData,error:sessionError} =
+      await db.auth.getSession();
+
+    if(sessionError || !sessionData.session){
+      showMessage("Please log in to view foreign customers.");
+      setTimeout(()=>window.location.href="login.html",1800);
+      return;
+    }
+
+    const user = sessionData.session.user;
+
+    const {data:profile,error:profileError} = await db
+      .from("profiles")
+      .select("user_id")
+      .eq("user_id",user.id)
+      .maybeSingle();
+
+    if(profileError || !profile){
+      await db.auth.signOut();
+      showMessage("Your member profile could not be verified. Please log in again.");
+      return;
+    }
+
+    const {data:admin,error:adminError} = await db
+      .from("admin_users")
+      .select("user_id")
+      .eq("user_id",user.id)
+      .maybeSingle();
+
+    if(adminError){
+      showMessage("We could not verify your account permissions.");
+      return;
+    }
+
+    if(!admin){
+      const {data:account,error:accountError} = await db
+        .from("member_accounts")
+        .select("activation_status")
+        .eq("user_id",user.id)
+        .maybeSingle();
+
+      if(accountError || !account){
+        showMessage("Your activation status could not be verified. Please contact support.");
+        return;
+      }
+
+      if(account.activation_status !== "active"){
+        showMessage("Your account is not activated yet. Please activate your account first.");
+        setTimeout(()=>window.location.href="activate.html",2000);
+        return;
+      }
+    }
+
+    showMessage("Loading customer profiles...");
+
+    const {data:customers,error:customerError} = await db
+      .from("foreign_customers")
+      .select("id,name,country,photo_url,is_online,earning_per_service,service_type")
+      .eq("is_active",true)
+      .order("id",{ascending:true});
+
+    if(customerError){
+      showMessage("Customer profiles could not be loaded. Please check database access policies.");
+      return;
+    }
+
+    if(!customers || customers.length === 0){
+      showMessage("No active customer profiles are available yet.");
+      return;
+    }
+
+    grid.innerHTML = "";
+
+    customers.forEach(customer=>{
+      const card = document.createElement("article");
+      card.className = "card";
+
+      const photo = document.createElement("img");
+      photo.className = "photo";
+      photo.alt = "Customer profile picture";
+      photo.src = customer.photo_url || "";
+      photo.onerror = function(){
+        this.style.display = "none";
+      };
+
+      const name = document.createElement("h3");
+      name.textContent = customer.name || "Customer";
+
+      const country = document.createElement("div");
+      country.className = "country";
+      country.textContent = customer.country || "Country not provided";
+
+      const status = document.createElement("div");
+      status.className = "status " + (customer.is_online ? "online" : "offline");
+      status.textContent = customer.is_online
+        ? "● Online"
+        : "● Offline";
+
+      const earning = document.createElement("div");
+      earning.className = "price";
+      earning.textContent = customer.earning_per_service != null
+        ? "UGX " + Number(customer.earning_per_service).toLocaleString("en-UG")
+        : "Earning not provided";
+
+      const description = document.createElement("p");
+      description.className = "country";
+      description.textContent = "Your earning after completing the service";
+
+      const button = document.createElement("button");
+      button.type = "button";
+      button.disabled = true;
+      button.textContent = "Chat system not connected yet";
+
+      card.append(photo,name,country,status,earning,description,button);
+      grid.appendChild(card);
+    });
+
+    showMessage(customers.length + " customer profiles loaded successfully.");
+
+  }catch(error){
+    showMessage("Something went wrong while loading customer profiles. Please try again.");
+  }
+}
+
+loadCustomers();
+</script>
 </body>
 </html>
