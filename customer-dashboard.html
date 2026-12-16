@@ -9,16 +9,31 @@
 *{box-sizing:border-box}
 body{margin:0;font-family:Arial,sans-serif;background:#eef5fb;color:#19344c}
 header{background:#073b70;color:white;text-align:center;padding:24px 15px}
-main{max-width:650px;margin:30px auto;padding:15px}
-.card{background:white;padding:25px;border-radius:14px;box-shadow:0 3px 14px #00000012;text-align:center}
+main{max-width:700px;margin:25px auto;padding:15px}
+.card,.chat-card{background:white;padding:22px;border-radius:14px;box-shadow:0 3px 14px #00000012;margin-bottom:20px}
+.profile{text-align:center}
 .photo{width:125px;height:125px;border-radius:50%;object-fit:cover;border:4px solid #e2edf7}
-h2{color:#07549a}
-.details{text-align:left;margin-top:25px}
-.details p{padding:12px;border-bottom:1px solid #e5edf4}
+h2,h3{color:#07549a}
+.details{text-align:left;margin-top:20px}
+.details p{padding:11px;border-bottom:1px solid #e5edf4}
 .details strong{display:inline-block;min-width:110px}
-button{width:100%;padding:14px;margin-top:20px;background:#07549a;color:white;border:0;border-radius:8px;font-size:16px;font-weight:bold}
-#message{padding:15px;line-height:1.5}
+button{padding:13px;background:#07549a;color:white;border:0;border-radius:8px;font-size:15px;font-weight:bold;cursor:pointer}
+button:disabled{opacity:.5}
+#logoutButton{width:100%;margin-top:18px}
+#message{padding:14px;line-height:1.5}
 .error{color:#b42318}
+.session{width:100%;text-align:left;background:#f1f6fb;color:#19344c;margin:7px 0;border:1px solid #d8e5f1}
+.session.selected{border:2px solid #07549a;background:#e5f1fc}
+.session small{display:block;margin-top:5px;font-weight:normal}
+#messages{height:300px;overflow-y:auto;background:#f4f7fa;border:1px solid #dce6ef;border-radius:9px;padding:12px;margin:12px 0}
+.bubble{max-width:85%;padding:10px 12px;border-radius:12px;margin:9px 0;overflow-wrap:anywhere;white-space:pre-wrap}
+.member{background:#dceafa;margin-left:auto}
+.customer{background:white;border:1px solid #dce6ef;margin-right:auto}
+.bubble small{display:block;font-size:10px;color:#64748b;margin-top:6px}
+#chatForm{display:flex;gap:8px}
+#chatInput{flex:1;min-width:0;padding:12px;border:1px solid #cbd8e4;border-radius:8px;font-size:15px}
+#chatForm button{width:95px}
+.muted{color:#64748b;font-size:14px}
 footer{text-align:center;padding:20px;color:#667}
 </style>
 </head>
@@ -27,10 +42,12 @@ footer{text-align:center;padding:20px;color:#667}
 <h2 style="color:white">GLOBAL FRIENDS UGANDA</h2>
 <p>Foreign Customer Dashboard</p>
 </header>
+
 <main>
-<div class="card">
 <div id="message">Verifying your account...</div>
+
 <div id="dashboard" hidden>
+<section class="card profile">
 <img id="photo" class="photo" alt="Customer profile picture">
 <h2 id="customerName">Welcome</h2>
 <p>Your customer account is active.</p>
@@ -39,73 +56,303 @@ footer{text-align:center;padding:20px;color:#667}
 <p><strong>Country:</strong> <span id="country"></span></p>
 <p><strong>Customer ID:</strong> <span id="customerId"></span></p>
 </div>
-<h3>Welcome to Global Friends Uganda</h3>
-<p>Your customer dashboard is ready.</p>
+</section>
+
+<section class="chat-card">
+<h3>Your Conversations</h3>
+<p class="muted">Select a conversation to read and reply to messages.</p>
+<div id="sessions">Loading conversations...</div>
+</section>
+
+<section class="chat-card" id="conversation" hidden>
+<h3 id="conversationTitle">Conversation</h3>
+<p class="muted" id="conversationStatus"></p>
+<div id="messages"></div>
+<form id="chatForm">
+<input id="chatInput" type="text" maxlength="2000"
+placeholder="Write your message..." autocomplete="off" required>
+<button id="sendButton" type="submit">Send</button>
+</form>
+<p class="muted" id="chatNotice"></p>
+</section>
+
 <button id="logoutButton">Sign Out</button>
 </div>
-</div>
 </main>
+
 <footer>Global Friends Uganda</footer>
+
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="supabase-config.js"></script>
 <script>
 const db=window.gfSupabase;
 const message=document.getElementById("message");
 const dashboard=document.getElementById("dashboard");
+const sessionsBox=document.getElementById("sessions");
+const conversation=document.getElementById("conversation");
+const messagesBox=document.getElementById("messages");
+const chatForm=document.getElementById("chatForm");
+const chatInput=document.getElementById("chatInput");
+const sendButton=document.getElementById("sendButton");
+
+let currentUser=null;
+let customerProfile=null;
+let selectedSession=null;
+let messageChannel=null;
+let sessionChannel=null;
+let knownMessageIds=new Set();
+
+function showError(text){
+  message.hidden=false;
+  message.className="error";
+  message.textContent=text;
+}
+
+function formatDate(value){
+  if(!value)return "";
+  return new Date(value).toLocaleString();
+}
+
+function addMessage(item){
+  if(knownMessageIds.has(item.id))return;
+  knownMessageIds.add(item.id);
+
+  const bubble=document.createElement("div");
+  bubble.className="bubble "+(item.sender_type==="customer"?"customer":"member");
+
+  const content=document.createElement("div");
+  content.textContent=item.message||"";
+  bubble.appendChild(content);
+
+  const time=document.createElement("small");
+  time.textContent=formatDate(item.created_at);
+  bubble.appendChild(time);
+
+  messagesBox.appendChild(bubble);
+  messagesBox.scrollTop=messagesBox.scrollHeight;
+}
+
+async function loadSessions(){
+  const {data,error}=await db
+    .from("chat_sessions")
+    .select("id,customer_id,member_id,status,started_at,ended_at")
+    .eq("customer_id",customerProfile.customer_id)
+    .order("started_at",{ascending:false});
+
+  if(error){
+    console.error(error);
+    sessionsBox.textContent="Unable to load conversations. Please refresh.";
+    return;
+  }
+
+  sessionsBox.replaceChildren();
+
+  if(!data || data.length===0){
+    sessionsBox.textContent="You do not have any conversations yet. A conversation will appear here when a member starts one with your profile.";
+    return;
+  }
+
+  data.forEach(session=>{
+    const button=document.createElement("button");
+    button.className="session"+(selectedSession?.id===session.id?" selected":"");
+
+    const heading=document.createElement("strong");
+    heading.textContent="Conversation #"+session.id;
+    button.appendChild(heading);
+
+    const details=document.createElement("small");
+    details.textContent=(session.status||"unknown").toUpperCase()+
+      " · "+formatDate(session.started_at);
+    button.appendChild(details);
+
+    button.addEventListener("click",()=>openConversation(session));
+    sessionsBox.appendChild(button);
+  });
+}
+
+async function openConversation(session){
+  selectedSession=session;
+  conversation.hidden=false;
+  document.getElementById("conversationTitle").textContent=
+    "Conversation #"+session.id;
+  document.getElementById("conversationStatus").textContent=
+    "Status: "+(session.status||"unknown");
+  document.getElementById("chatNotice").textContent=
+    session.status==="active"?"You can reply while this conversation is active.":"This conversation is not active. You can read its messages.";
+
+  chatInput.disabled=session.status!=="active";
+  sendButton.disabled=session.status!=="active";
+
+  messagesBox.textContent="Loading messages...";
+  knownMessageIds=new Set();
+
+  if(messageChannel){
+    await db.removeChannel(messageChannel);
+    messageChannel=null;
+  }
+
+  const {data,error}=await db
+    .from("chat_messages")
+    .select("id,session_id,sender_type,message,created_at,sender_user_id")
+    .eq("session_id",session.id)
+    .order("created_at",{ascending:true});
+
+  if(error){
+    console.error(error);
+    messagesBox.textContent="Unable to load messages.";
+    return;
+  }
+
+  messagesBox.replaceChildren();
+
+  if(!data || data.length===0){
+    messagesBox.textContent="No messages yet. You can send the first reply when the conversation is active.";
+  }else{
+    data.forEach(addMessage);
+  }
+
+  messageChannel=db
+    .channel("customer-messages-"+session.id)
+    .on("postgres_changes",{
+      event:"INSERT",
+      schema:"public",
+      table:"chat_messages",
+      filter:"session_id=eq."+session.id
+    },payload=>{
+      if(messagesBox.textContent.startsWith("No messages")) {
+        messagesBox.replaceChildren();
+      }
+      addMessage(payload.new);
+    })
+    .subscribe();
+}
+
+chatForm.addEventListener("submit",async event=>{
+  event.preventDefault();
+
+  const text=chatInput.value.trim();
+  if(!text || !selectedSession || selectedSession.status!=="active")return;
+
+  sendButton.disabled=true;
+  sendButton.textContent="Sending...";
+
+  const {data,error}=await db
+    .from("chat_messages")
+    .insert({
+      session_id:selectedSession.id,
+      sender_type:"customer",
+      sender_user_id:currentUser.id,
+      message:text
+    })
+    .select("id,session_id,sender_type,message,created_at,sender_user_id")
+    .single();
+
+  sendButton.disabled=false;
+  sendButton.textContent="Send";
+
+  if(error){
+    console.error(error);
+    alert("Message could not be sent. Please try again.");
+    return;
+  }
+
+  if(messagesBox.textContent.startsWith("No messages")){
+    messagesBox.replaceChildren();
+  }
+
+  addMessage(data);
+  chatInput.value="";
+  chatInput.focus();
+});
 
 async function loadDashboard(){
   if(!db){
-    message.textContent="Database connection unavailable.";
+    showError("Database connection unavailable.");
     return;
   }
+
   try{
     const {data:authData,error:authError}=await db.auth.getUser();
+
     if(authError || !authData.user){
       window.location.replace("login.html");
       return;
     }
-    const user=authData.user;
-    if(user.user_metadata?.account_type!=="foreign_customer"){
+
+    currentUser=authData.user;
+
+    if(currentUser.user_metadata?.account_type!=="foreign_customer"){
       await db.auth.signOut();
       window.location.replace("login.html");
       return;
     }
-    const {data:customers,error:profileError}=await db.rpc("get_my_foreign_customer_profile");
+
+    const {data:customers,error:profileError}=
+      await db.rpc("get_my_foreign_customer_profile");
+
     if(profileError){
       console.error(profileError);
-      message.textContent="Unable to load your customer profile. Please try again later.";
-      message.className="error";
+      showError("Unable to load your customer profile. Please try again later.");
       return;
     }
-    const customer=Array.isArray(customers)?customers[0]:customers;
-    if(!customer){
+
+    customerProfile=Array.isArray(customers)?customers[0]:customers;
+
+    if(!customerProfile){
       await db.auth.signOut();
       window.location.replace("login.html");
       return;
     }
-    document.getElementById("customerName").textContent=customer.customer_name||"Customer";
-    document.getElementById("username").textContent=customer.username||"";
-    document.getElementById("country").textContent=customer.country||"Not specified";
-    document.getElementById("customerId").textContent=customer.customer_id;
+
+    document.getElementById("customerName").textContent=
+      customerProfile.customer_name||"Customer";
+    document.getElementById("username").textContent=
+      customerProfile.username||"";
+    document.getElementById("country").textContent=
+      customerProfile.country||"Not specified";
+    document.getElementById("customerId").textContent=
+      customerProfile.customer_id;
+
     const photo=document.getElementById("photo");
-    if(customer.photo_url){
-      photo.src=customer.photo_url;
+    if(customerProfile.photo_url){
+      photo.src=customerProfile.photo_url;
     }else{
       photo.hidden=true;
     }
+
     message.hidden=true;
     dashboard.hidden=false;
+
+    await loadSessions();
+
+    sessionChannel=db
+      .channel("customer-sessions-"+customerProfile.customer_id)
+      .on("postgres_changes",{
+        event:"*",
+        schema:"public",
+        table:"chat_sessions",
+        filter:"customer_id=eq."+customerProfile.customer_id
+      },async()=>{
+        await loadSessions();
+      })
+      .subscribe();
+
   }catch(error){
     console.error(error);
-    message.textContent="Something went wrong while loading your dashboard.";
-    message.className="error";
+    showError("Something went wrong while loading your dashboard.");
   }
 }
+
 document.getElementById("logoutButton").addEventListener("click",async()=>{
   const button=document.getElementById("logoutButton");
   button.disabled=true;
   button.textContent="Signing out...";
+
+  if(messageChannel)await db.removeChannel(messageChannel);
+  if(sessionChannel)await db.removeChannel(sessionChannel);
+
   const {error}=await db.auth.signOut();
+
   if(error){
     message.hidden=false;
     message.textContent="Could not sign out. Please try again.";
@@ -113,8 +360,10 @@ document.getElementById("logoutButton").addEventListener("click",async()=>{
     button.textContent="Sign Out";
     return;
   }
+
   window.location.replace("login.html");
 });
+
 loadDashboard();
 </script>
 </body>
