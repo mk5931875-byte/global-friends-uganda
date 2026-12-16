@@ -15,68 +15,81 @@ header p{margin:7px 0 0;font-size:13px}
 .welcome{background:linear-gradient(120deg,#087fc4,#36b8e8);color:white;padding:25px;border-radius:16px;margin-bottom:20px}
 .welcome h1{margin:0 0 10px;font-size:25px}
 .welcome p{margin:0;line-height:1.6}
-.status{background:#fff4d6;color:#805500;padding:13px;border-radius:10px;margin:15px 0;font-size:14px}
+.status{background:#e5f7ed;color:#17623d;padding:13px;border-radius:10px;margin:15px 0;font-size:14px}
+.status.pending{background:#fff4d6;color:#805500}
 .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:15px}
 .card{background:white;padding:20px;border-radius:14px;box-shadow:0 3px 12px #173b5510}
 .card h3{margin:0 0 12px;color:#087fc4;font-size:17px}
-.number{font-size:25px;font-weight:bold;color:#18324b}
+.number{font-size:23px;font-weight:bold;color:#18324b;overflow-wrap:anywhere}
 .small{font-size:13px;color:#718096;line-height:1.5}
 .section-title{margin:28px 0 14px;font-size:21px}
 .action{display:block;text-decoration:none;text-align:center;background:#087fc4;color:white;padding:13px;border-radius:9px;margin-top:14px;font-weight:bold}
 .action.green{background:#159b68}
 .action.gold{background:#d99a16}
 .action.light{background:#e9f5fc;color:#087fc4}
-.customer{background:white;border:1px dashed #a9c6d8;border-radius:12px;padding:20px;text-align:center;line-height:1.6}
-footer{text-align:center;padding:25px;color:#718096;font-size:13px}
 nav{display:flex;flex-wrap:wrap;gap:10px;margin:18px 0}
 nav a{background:white;color:#087fc4;text-decoration:none;padding:10px 13px;border-radius:8px;font-size:13px;font-weight:bold}
+.profile-card{display:flex;align-items:center;gap:15px}
+.profile-card img{width:75px;height:75px;object-fit:cover;border-radius:50%;background:#e9f5fc}
+button{border:0;border-radius:9px;padding:13px;background:#b42318;color:white;font-weight:bold;cursor:pointer}
+#message{padding:20px;background:white;border-radius:12px;margin-top:20px}
+footer{text-align:center;padding:25px;color:#718096;font-size:13px}
 </style>
 </head>
 <body>
-
 <header>
 <h2>🌍 Global Friends Uganda</h2>
 <p>Member Dashboard</p>
 </header>
 
 <main class="container">
+<div id="message">Connecting to your secure member account...</div>
 
+<div id="dashboard" hidden>
 <div class="welcome">
-<h1>Welcome to Your Dashboard!</h1>
+<h1 id="welcomeName">Welcome to Your Dashboard!</h1>
 <p>Connect with the world, share your Ugandan language skills and explore opportunities to serve foreign customers.</p>
 </div>
 
-<div class="status">
-<strong>Account status: Not yet connected</strong><br>
-Your membership activation and account information will appear here when the secure member system is connected.
+<div id="status" class="status">
+Checking your account status...
 </div>
 
 <nav>
 <a href="index.html">Home</a>
 <a href="profile.html">My Profile</a>
 <a href="activate.html">Activate Account</a>
-<a href="login.html">Login</a>
+<a href="customers.html">Foreign Customers</a>
 </nav>
+
+<div class="profile-card card">
+<img id="profilePhoto" alt="Member profile picture" hidden>
+<div>
+<strong id="memberName">Member</strong>
+<p class="small" id="memberPhone"></p>
+<p class="small" id="memberLanguage"></p>
+</div>
+</div>
 
 <h2 class="section-title">My Account Overview</h2>
 
 <div class="grid">
 <div class="card">
 <h3>Account Balance</h3>
-<div class="number">UGX 0</div>
-<p class="small">Your real balance will appear after account connection.</p>
+<div class="number">Not available</div>
+<p class="small">Your wallet balance will appear when the secure wallet ledger is connected.</p>
 </div>
 
 <div class="card">
-<h3>Total Earnings</h3>
-<div class="number">UGX 0</div>
-<p class="small">Your completed service earnings will appear here.</p>
+<h3>Total Completed Earnings</h3>
+<div class="number" id="earnings">Loading...</div>
+<p class="small">Calculated from completed chat sessions recorded in your account.</p>
 </div>
 
 <div class="card">
 <h3>Account Activation</h3>
-<div class="number">Pending</div>
-<p class="small">Activation status will update after payment verification.</p>
+<div class="number" id="activation">Checking...</div>
+<p class="small" id="activationInfo">Your activation status from the member database.</p>
 <a class="action gold" href="activate.html">View Activation</a>
 </div>
 
@@ -93,51 +106,38 @@ Your membership activation and account information will appear here when the sec
 <div class="grid">
 <div class="card">
 <h3>💬 Chat With Foreigners</h3>
-<p class="small">Connect with foreign customers and communicate with people from other countries.</p>
-<a class="action" href="#customers">Explore Customers</a>
+<p class="small">Explore foreign customer profiles and start conversations.</p>
+<a class="action" href="customers.html">Explore Customers</a>
 </div>
 
 <div class="card">
 <h3>📚 Teach Ugandan Languages</h3>
 <p class="small">Share Luganda and other Ugandan languages with people around the world.</p>
-<a class="action green" href="#languages">Explore Teaching</a>
+<a class="action green" href="customers.html">Explore Opportunities</a>
 </div>
 
 <div class="card">
 <h3>💰 My Earnings</h3>
-<p class="small">View your completed services, earnings and account history when connected.</p>
-<a class="action light" href="#earnings">View Earnings</a>
+<p class="small">Your completed chat session earnings are shown in the account overview.</p>
+<a class="action light" href="#earningsSection">View Earnings</a>
 </div>
 
 <div class="card">
 <h3>🏦 Withdrawals</h3>
-<p class="small">Your withdrawal history and available withdrawal options will appear here.</p>
-<a class="action gold" href="#withdrawals">View Withdrawals</a>
+<p class="small">Withdrawal features will be available when the secure wallet system is connected.</p>
+<span class="action gold">Coming Soon</span>
 </div>
 </div>
 
-<h2 class="section-title" id="customers">Foreign Customers</h2>
-<div class="customer">
-<h3>🌍 Meet Customers From Around The World</h3>
-<p class="small">Foreign customer profiles, profile pictures, countries, availability and service prices will appear here when the customer database is connected.</p>
+<h2 class="section-title" id="earningsSection">Earnings Information</h2>
+<div class="card">
+<p class="small" id="earningsInfo">Loading your completed session records...</p>
 </div>
 
-<h2 class="section-title" id="languages">Language Teaching</h2>
-<div class="customer">
-<h3>📖 Share Your Language Skills</h3>
-<p class="small">Your selected teaching language and available teaching opportunities will appear here after your profile and member account are connected.</p>
+<div style="margin-top:25px;text-align:center">
+<button id="logoutButton">Sign Out</button>
 </div>
-
-<h2 class="section-title" id="earnings">Earnings History</h2>
-<div class="customer">
-<p class="small">Your completed services and verified earnings will be listed here once the secure earnings system is connected.</p>
 </div>
-
-<h2 class="section-title" id="withdrawals">Withdrawal History</h2>
-<div class="customer">
-<p class="small">Your withdrawal requests and completed withdrawals will appear here once the account system is connected.</p>
-</div>
-
 </main>
 
 <footer>
@@ -146,5 +146,162 @@ Connect With The World. Share Your Skills.<br>
 © 2026 Global Friends Uganda. All rights reserved.
 </footer>
 
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="supabase-config.js"></script>
+<script>
+const db=window.gfSupabase;
+const message=document.getElementById("message");
+const dashboard=document.getElementById("dashboard");
+
+function showError(text){
+  message.hidden=false;
+  message.textContent=text;
+}
+
+function money(amount){
+  return "UGX "+Number(amount||0).toLocaleString("en-UG");
+}
+
+async function loadDashboard(){
+  if(!db){
+    showError("Database connection is unavailable. Please try again.");
+    return;
+  }
+
+  try{
+    const {data:authData,error:authError}=await db.auth.getUser();
+
+    if(authError||!authData.user){
+      window.location.replace("login.html");
+      return;
+    }
+
+    const user=authData.user;
+
+    if(user.user_metadata?.account_type==="foreign_customer"){
+      window.location.replace("customer-dashboard.html");
+      return;
+    }
+
+    const {data:profile,error:profileError}=await db
+      .from("profiles")
+      .select("username,phone_number,language,avatar_url")
+      .eq("user_id",user.id)
+      .maybeSingle();
+
+    if(profileError){
+      console.error(profileError);
+      showError("We could not load your member profile. Please try again.");
+      return;
+    }
+
+    const {data:account,error:accountError}=await db
+      .from("member_accounts")
+      .select("activation_status,activated_at")
+      .eq("user_id",user.id)
+      .maybeSingle();
+
+    if(accountError){
+      console.error(accountError);
+      showError("We could not check your activation status. Please contact the administrator.");
+      return;
+    }
+
+    if(!account){
+      showError("No member account was found for this login.");
+      return;
+    }
+
+    const active=account.activation_status==="active";
+
+    document.getElementById("welcomeName").textContent=
+      "Welcome, "+(profile?.username||"Member")+"!";
+
+    document.getElementById("memberName").textContent=
+      profile?.username||"Member";
+
+    document.getElementById("memberPhone").textContent=
+      profile?.phone_number||"Phone number not provided";
+
+    document.getElementById("memberLanguage").textContent=
+      profile?.language||"Language not selected";
+
+    if(profile?.avatar_url){
+      const photo=document.getElementById("profilePhoto");
+      photo.src=profile.avatar_url;
+      photo.hidden=false;
+    }
+
+    const status=document.getElementById("status");
+    status.textContent=active
+      ?"Account status: ACTIVE — Your membership is activated."
+      :"Account status: NOT ACTIVATED — Please complete account activation.";
+
+    if(!active)status.classList.add("pending");
+
+    document.getElementById("activation").textContent=
+      active?"Active":"Pending";
+
+    document.getElementById("activationInfo").textContent=
+      active
+      ?"Activated on "+new Date(account.activated_at).toLocaleDateString()
+      :"Your membership is waiting for activation.";
+
+    document.getElementById("message").hidden=true;
+    dashboard.hidden=false;
+
+    const {data:sessions,error:sessionsError}=await db
+      .from("chat_sessions")
+      .select("amount_earned,status")
+      .eq("member_id",user.id)
+      .eq("status","completed");
+
+    if(sessionsError){
+      console.error(sessionsError);
+      document.getElementById("earnings").textContent="Unavailable";
+      document.getElementById("earningsInfo").textContent=
+        "Your session earnings could not be loaded.";
+    }else{
+      const total=(sessions||[]).reduce(
+        (sum,session)=>sum+Number(session.amount_earned||0),0
+      );
+
+      document.getElementById("earnings").textContent=money(total);
+
+      document.getElementById("earningsInfo").textContent=
+        (sessions||[]).length+
+        " completed chat session(s) recorded. Total recorded session earnings: "+
+        money(total)+".";
+    }
+
+    if(!active){
+      document.getElementById("status").classList.add("pending");
+    }
+
+  }catch(error){
+    console.error(error);
+    showError("Something went wrong while loading your dashboard. Please refresh.");
+  }
+}
+
+document.getElementById("logoutButton").addEventListener("click",async()=>{
+  const button=document.getElementById("logoutButton");
+  button.disabled=true;
+  button.textContent="Signing out...";
+
+  const {error}=await db.auth.signOut();
+
+  if(error){
+    button.disabled=false;
+    button.textContent="Sign Out";
+    alert("Unable to sign out. Please try again.");
+    return;
+  }
+
+  window.location.replace("login.html");
+});
+
+loadDashboard();
+</script>
 </body>
 </html>
