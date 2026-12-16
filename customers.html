@@ -5,7 +5,6 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Foreign Customers | Global Friends Uganda</title>
-
 <style>
 *{box-sizing:border-box}
 body{margin:0;font-family:Arial,sans-serif;background:#f2f7fc;color:#18324b}
@@ -33,7 +32,6 @@ button:disabled{opacity:.5}
 footer{text-align:center;padding:25px;color:#718096;font-size:13px}
 </style>
 </head>
-
 <body>
 
 <header>
@@ -55,13 +53,12 @@ footer{text-align:center;padding:25px;color:#718096;font-size:13px}
 </nav>
 
 <div class="notice">
-<strong>Important conversation information:</strong>
-These profiles use AI-assisted conversational personas. They are not confirmation of real foreign customers. You can practise languages and exchange cultural information with them. AI conversations do not qualify for member earnings.
+<strong>About these conversations:</strong>
+These are practice conversation profiles, not verified human customers. You can practise languages and exchange cultural information with them. Practice conversations do not qualify for member earnings.
 </div>
 
 <h2>Foreign Customer Profiles</h2>
 <p class="country">Explore the available conversation profiles.</p>
-
 <div id="message">Checking your account...</div>
 <div class="grid" id="customerGrid"></div>
 
@@ -93,7 +90,6 @@ async function loadCustomers(){
   }
 
   try{
-
     const {data:sessionData,error:sessionError} =
       await db.auth.getSession();
 
@@ -130,7 +126,6 @@ async function loadCustomers(){
     }
 
     if(!admin){
-
       const {data:account,error:accountError} = await db
         .from("member_accounts")
         .select("activation_status")
@@ -200,11 +195,10 @@ async function loadCustomers(){
 
       const status = document.createElement("div");
       status.className = "status";
-      status.textContent = "● AI-assisted conversation";
+      status.textContent = "● Practice conversation";
 
       const earning = document.createElement("div");
       earning.className = "price";
-
       earning.textContent =
         customer.earning_per_service != null
         ? "UGX " + Number(customer.earning_per_service).toLocaleString("en-UG")
@@ -213,18 +207,16 @@ async function loadCustomers(){
       const description = document.createElement("p");
       description.className = "price-note";
       description.textContent =
-        "Listed service amount. AI conversations do not generate this earning.";
+        "Listed amount only. Practice conversations do not generate member earnings.";
 
       const button = document.createElement("button");
       button.type = "button";
       button.textContent = "START CHAT";
 
       button.addEventListener("click",function(){
-
         window.location.href =
           "chat.html?customer_id=" +
           encodeURIComponent(customer.id);
-
       });
 
       card.append(
@@ -238,7 +230,6 @@ async function loadCustomers(){
       );
 
       grid.appendChild(card);
-
     });
 
     showMessage(
@@ -246,13 +237,10 @@ async function loadCustomers(){
     );
 
   }catch(error){
-
     console.error("Customer loading error:",error);
-
     showMessage(
       "Something went wrong while loading profiles. Please try again."
     );
-
   }
 }
 
