@@ -375,7 +375,7 @@ async function createCustomerAccount(customer, item, button) {
   message.className = "customer-message muted";
 
   const {data, error} = await db.functions.invoke(
-    "global-friends-customer-accounts",
+    "clever-task",
     {
       body: {
         customer_id: customer.id,
@@ -395,8 +395,8 @@ async function createCustomerAccount(customer, item, button) {
   }
 
   if (!data || data.success !== true) {
-    message.textContent = "The function did not confirm account creation. " +
-      (data?.error || data?.message || "");
+    message.textContent = "Account creation failed: " +
+      (data?.error || data?.message || "The function did not confirm account creation.");
     message.className = "customer-message error";
     button.disabled = false;
     return;
