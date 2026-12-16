@@ -1,3 +1,4 @@
+
 <!DOCTYPE html>
 <html lang="en">
 <head>
@@ -18,18 +19,21 @@ h3{margin-top:0;color:#07549a}
 button{border:0;border-radius:7px;padding:11px 15px;color:white;background:#07549a;margin:4px;cursor:pointer}
 button.reject{background:#b42318}
 button:disabled{background:#999;cursor:not-allowed}
+input{display:block;width:100%;padding:11px;margin:8px 0;border:1px solid #cbd8e5;border-radius:7px;font-size:16px}
 .muted{color:#637587;font-size:14px}
 .notice{padding:12px;border-radius:8px;background:#fff3cd;color:#674d00;margin:12px 0}
 .success{color:#087443}
 .error{color:#b42318}
-.payment,.member{border:1px solid #dce6ef;padding:13px;border-radius:9px;margin:12px 0;overflow-wrap:anywhere}
-.payment p,.member p{margin:7px 0}
+.payment,.member,.customer{border:1px solid #dce6ef;padding:13px;border-radius:9px;margin:12px 0;overflow-wrap:anywhere}
+.payment p,.member p,.customer p{margin:7px 0}
 #status{font-weight:bold}
 a{color:#07549a}
 .member-status{display:inline-block;padding:5px 9px;border-radius:20px;font-size:13px;font-weight:bold}
 .active{background:#d9f5e5;color:#087443}
 .inactive{background:#fff0d6;color:#805000}
 .missing{background:#fce1e1;color:#a11}
+.customer-form{border-top:1px solid #e1e8ef;margin-top:12px;padding-top:10px}
+.customer-message{font-size:14px;margin:8px 0}
 @media(max-width:480px){.stats{grid-template-columns:1fr}}
 </style>
 </head>
@@ -75,8 +79,17 @@ Only approve payments you have independently confirmed as received. A submitted 
 </section>
 
 <section class="card">
+<h3>Foreign Customer Accounts</h3>
+<p class="muted">Create a login username and six-digit PIN for each foreign customer profile.</p>
+<div class="notice">
+Keep each PIN private. Give the username and PIN only to the intended customer. Creating an account does not itself verify a customer's identity.
+</div>
+<button onclick="loadCustomers()">Refresh Customer List</button>
+<div id="customerList">Loading foreign customer profiles...</div>
+</section>
+
+<section class="card">
 <h3>Other Administration Areas</h3>
-<p>Foreign Customer Management: Not connected yet.</p>
 <p>Earnings and Withdrawals: Not connected yet.</p>
 </section>
 </div>
@@ -180,6 +193,7 @@ async function loadDashboard() {
 
   displayMembers(profiles.data || [], accounts.data || []);
   displayPayments(rows);
+  await loadCustomers();
 }
 
 function displayMembers(profiles, accounts) {
@@ -192,9 +206,7 @@ function displayMembers(profiles, accounts) {
   }
 
   const accountMap = new Map();
-  accounts.forEach(account => {
-    accountMap.set(account.user_id, account);
-  });
+  accounts.forEach(account => accountMap.set(account.user_id, account));
 
   profiles.forEach(profile => {
     const account = accountMap.get(profile.user_id);
@@ -208,8 +220,7 @@ function displayMembers(profiles, accounts) {
       activationStatus === "missing" ? "missing" : "inactive";
 
     const statusText = isActive ? "ACTIVE" :
-      activationStatus === "missing" ? "ACCOUNT RECORD MISSING" :
-      "INACTIVE";
+      activationStatus === "missing" ? "ACCOUNT RECORD MISSING" : "INACTIVE";
 
     item.innerHTML = `
       <p><strong>Username:</strong> ${escapeHTML(profile.username || "Not provided")}</p>
@@ -219,7 +230,6 @@ function displayMembers(profiles, accounts) {
         <span class="member-status ${statusClass}">${statusText}</span>
       </p>
     `;
-
     container.appendChild(item);
   });
 }
@@ -238,18 +248,14 @@ function displayPayments(rows) {
     const item = document.createElement("div");
     item.className = "payment";
 
-    const transaction = escapeHTML(payment.transaction_id);
-    const status = escapeHTML(payment.status);
-    const date = escapeHTML(payment.created_at);
-    const amount = escapeHTML(payment.amount);
     const isTest = String(payment.transaction_id || "").trim().toUpperCase() === "TEST123456";
 
     item.innerHTML = `
       <p><strong>Payment ID:</strong> ${escapeHTML(payment.id)}</p>
-      <p><strong>Amount:</strong> UGX ${amount}</p>
-      <p><strong>Transaction ID:</strong> ${transaction}</p>
-      <p><strong>Status:</strong> ${status}</p>
-      <p><strong>Submitted:</strong> ${date}</p>
+      <p><strong>Amount:</strong> UGX ${escapeHTML(payment.amount)}</p>
+      <p><strong>Transaction ID:</strong> ${escapeHTML(payment.transaction_id)}</p>
+      <p><strong>Status:</strong> ${escapeHTML(payment.status)}</p>
+      <p><strong>Submitted:</strong> ${escapeHTML(payment.created_at)}</p>
       <div class="actions"></div>
     `;
 
@@ -280,6 +286,126 @@ function displayPayments(rows) {
 
     container.appendChild(item);
   });
+}
+
+async function loadCustomers() {
+  const container = document.getElementById("customerList");
+  container.textContent = "Loading foreign customer profiles...";
+
+  const {data, error} = await db
+    .from("foreign_customers")
+    .select("id,name,country,username,user_id")
+    .order("id", {ascending:true});
+
+  if (error) {
+    container.textContent = "Could not load customer profiles: " + error.message;
+    return;
+  }
+
+  container.innerHTML = "";
+
+  if (!data || data.length === 0) {
+    container.textContent = "No foreign customer profiles found.";
+    return;
+  }
+
+  data.forEach(customer => {
+    const item = document.createElement("div");
+    item.className = "customer";
+
+    const alreadyCreated = Boolean(customer.user_id);
+
+    item.innerHTML = `
+      <p><strong>${escapeHTML(customer.name)}</strong> — ${escapeHTML(customer.country)}</p>
+      <p>Customer ID: ${escapeHTML(customer.id)}</p>
+      <p>Username: ${escapeHTML(customer.username || "Not assigned")}</p>
+      <p class="${alreadyCreated ? "success" : "muted"}">
+        ${alreadyCreated ? "Account created and linked" : "Account not created yet"}
+      </p>
+      <div class="customer-form" ${alreadyCreated ? "style='display:none'" : ""}>
+        <label>Choose username</label>
+        <input type="text" class="customer-username"
+          placeholder="Example: maria2026" maxlength="30" autocomplete="off">
+        <label>Choose six-digit PIN</label>
+        <input type="password" class="customer-pin"
+          placeholder="Six digits" maxlength="6" inputmode="numeric" autocomplete="new-password">
+        <button class="create-account">Create Customer Account</button>
+        <p class="customer-message muted"></p>
+      </div>
+    `;
+
+    const createButton = item.querySelector(".create-account");
+
+    if (createButton) {
+      createButton.addEventListener("click", () =>
+        createCustomerAccount(customer, item, createButton)
+      );
+    }
+
+    container.appendChild(item);
+  });
+}
+
+async function createCustomerAccount(customer, item, button) {
+  const usernameInput = item.querySelector(".customer-username");
+  const pinInput = item.querySelector(".customer-pin");
+  const message = item.querySelector(".customer-message");
+
+  const username = usernameInput.value.trim();
+  const pin = pinInput.value.trim();
+
+  if (!/^[a-zA-Z0-9_]{3,30}$/.test(username)) {
+    message.textContent = "Username must be 3–30 characters using letters, numbers or underscores.";
+    message.className = "customer-message error";
+    return;
+  }
+
+  if (!/^[0-9]{6}$/.test(pin)) {
+    message.textContent = "Please enter exactly six digits for the PIN.";
+    message.className = "customer-message error";
+    return;
+  }
+
+  if (!confirm("Create a login account for " + customer.name + " with this username?")) {
+    return;
+  }
+
+  button.disabled = true;
+  message.textContent = "Creating account securely...";
+  message.className = "customer-message muted";
+
+  const {data, error} = await db.functions.invoke(
+    "global-friends-customer-accounts",
+    {
+      body: {
+        customer_id: customer.id,
+        username: username,
+        pin: pin
+      }
+    }
+  );
+
+  pinInput.value = "";
+
+  if (error) {
+    message.textContent = "Account creation failed: " + error.message;
+    message.className = "customer-message error";
+    button.disabled = false;
+    return;
+  }
+
+  if (!data || data.success !== true) {
+    message.textContent = "The function did not confirm account creation. " +
+      (data?.error || data?.message || "");
+    message.className = "customer-message error";
+    button.disabled = false;
+    return;
+  }
+
+  message.textContent = "Account created successfully for " + customer.name + ".";
+  message.className = "customer-message success";
+
+  await loadCustomers();
 }
 
 async function reviewPayment(paymentId, decision, button) {
