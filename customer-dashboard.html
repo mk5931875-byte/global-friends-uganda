@@ -1,0 +1,121 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Customer Dashboard | Global Friends Uganda</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;font-family:Arial,sans-serif;background:#eef5fb;color:#19344c}
+header{background:#073b70;color:white;text-align:center;padding:24px 15px}
+main{max-width:650px;margin:30px auto;padding:15px}
+.card{background:white;padding:25px;border-radius:14px;box-shadow:0 3px 14px #00000012;text-align:center}
+.photo{width:125px;height:125px;border-radius:50%;object-fit:cover;border:4px solid #e2edf7}
+h2{color:#07549a}
+.details{text-align:left;margin-top:25px}
+.details p{padding:12px;border-bottom:1px solid #e5edf4}
+.details strong{display:inline-block;min-width:110px}
+button{width:100%;padding:14px;margin-top:20px;background:#07549a;color:white;border:0;border-radius:8px;font-size:16px;font-weight:bold}
+#message{padding:15px;line-height:1.5}
+.error{color:#b42318}
+footer{text-align:center;padding:20px;color:#667}
+</style>
+</head>
+<body>
+<header>
+<h2 style="color:white">GLOBAL FRIENDS UGANDA</h2>
+<p>Foreign Customer Dashboard</p>
+</header>
+<main>
+<div class="card">
+<div id="message">Verifying your account...</div>
+<div id="dashboard" hidden>
+<img id="photo" class="photo" alt="Customer profile picture">
+<h2 id="customerName">Welcome</h2>
+<p>Your customer account is active.</p>
+<div class="details">
+<p><strong>Username:</strong> <span id="username"></span></p>
+<p><strong>Country:</strong> <span id="country"></span></p>
+<p><strong>Customer ID:</strong> <span id="customerId"></span></p>
+</div>
+<h3>Welcome to Global Friends Uganda</h3>
+<p>Your customer dashboard is ready.</p>
+<button id="logoutButton">Sign Out</button>
+</div>
+</div>
+</main>
+<footer>Global Friends Uganda</footer>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="supabase-config.js"></script>
+<script>
+const db=window.gfSupabase;
+const message=document.getElementById("message");
+const dashboard=document.getElementById("dashboard");
+
+async function loadDashboard(){
+  if(!db){
+    message.textContent="Database connection unavailable.";
+    return;
+  }
+  try{
+    const {data:authData,error:authError}=await db.auth.getUser();
+    if(authError || !authData.user){
+      window.location.replace("login.html");
+      return;
+    }
+    const user=authData.user;
+    if(user.user_metadata?.account_type!=="foreign_customer"){
+      await db.auth.signOut();
+      window.location.replace("login.html");
+      return;
+    }
+    const {data:customers,error:profileError}=await db.rpc("get_my_foreign_customer_profile");
+    if(profileError){
+      console.error(profileError);
+      message.textContent="Unable to load your customer profile. Please try again later.";
+      message.className="error";
+      return;
+    }
+    const customer=Array.isArray(customers)?customers[0]:customers;
+    if(!customer){
+      await db.auth.signOut();
+      window.location.replace("login.html");
+      return;
+    }
+    document.getElementById("customerName").textContent=customer.customer_name||"Customer";
+    document.getElementById("username").textContent=customer.username||"";
+    document.getElementById("country").textContent=customer.country||"Not specified";
+    document.getElementById("customerId").textContent=customer.customer_id;
+    const photo=document.getElementById("photo");
+    if(customer.photo_url){
+      photo.src=customer.photo_url;
+    }else{
+      photo.hidden=true;
+    }
+    message.hidden=true;
+    dashboard.hidden=false;
+  }catch(error){
+    console.error(error);
+    message.textContent="Something went wrong while loading your dashboard.";
+    message.className="error";
+  }
+}
+document.getElementById("logoutButton").addEventListener("click",async()=>{
+  const button=document.getElementById("logoutButton");
+  button.disabled=true;
+  button.textContent="Signing out...";
+  const {error}=await db.auth.signOut();
+  if(error){
+    message.hidden=false;
+    message.textContent="Could not sign out. Please try again.";
+    button.disabled=false;
+    button.textContent="Sign Out";
+    return;
+  }
+  window.location.replace("login.html");
+});
+loadDashboard();
+</script>
+</body>
+</html>
