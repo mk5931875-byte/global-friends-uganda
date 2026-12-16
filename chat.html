@@ -20,6 +20,9 @@ header p{margin:6px 0 0;font-size:13px}
 .earnings{background:#eaf6ff;padding:16px;text-align:center;border-top:1px solid #d8eaf5}
 .earnings small{color:#718096}
 .money{font-size:24px;font-weight:bold;color:#087fc4;margin:7px}
+.duration-box{padding:14px;text-align:center;background:#fff;border-top:1px solid #e5edf3}
+.duration-box label{display:block;font-size:13px;margin-bottom:8px;font-weight:bold}
+select{width:100%;max-width:280px;padding:12px;border:1px solid #cbd9e3;border-radius:9px;font-size:15px;background:white}
 .timer-box{background:#f7fafc;padding:14px;text-align:center}
 #timer{font-size:29px;font-weight:bold;color:#087fc4;margin:6px}
 .messages{height:290px;overflow-y:auto;background:#f7fafc;padding:15px;display:flex;flex-direction:column;gap:12px}
@@ -43,7 +46,6 @@ footer{text-align:center;padding:22px;color:#718096;font-size:12px}
 </style>
 </head>
 <body>
-
 <header>
 <h2>🌍 Global Friends Uganda</h2>
 <p>Customer Conversation</p>
@@ -56,7 +58,6 @@ footer{text-align:center;padding:22px;color:#718096;font-size:12px}
 </div>
 
 <section class="chat-box">
-
 <div class="customer">
 <img id="customerPhoto" class="avatar" alt="Profile picture">
 <div>
@@ -66,14 +67,31 @@ footer{text-align:center;padding:22px;color:#718096;font-size:12px}
 </div>
 
 <div class="earnings">
-<small>LISTED SERVICE AMOUNT</small>
+<small>REWARD FOR A FULL COMPLETED SESSION</small>
 <div class="money" id="expectedAmount">Loading...</div>
-<small>Practice conversations do not generate member earnings.</small>
+<small>Reward is subject to sufficient available shared funds.</small>
+</div>
+
+<div class="duration-box">
+<label for="durationSelect">Choose your chat duration</label>
+<select id="durationSelect">
+<option value="300">5 minutes</option>
+<option value="600">10 minutes</option>
+<option value="900">15 minutes</option>
+<option value="1200">20 minutes</option>
+<option value="1500">25 minutes</option>
+<option value="1800">30 minutes</option>
+<option value="2100">35 minutes</option>
+<option value="2700">45 minutes</option>
+<option value="3000">50 minutes</option>
+<option value="3600">1 hour</option>
+<option value="7200">2 hours</option>
+</select>
 </div>
 
 <div class="timer-box">
-<small>YOUR CHAT SESSION TIME</small>
-<div id="timer">00:00:00</div>
+<small>TIME REMAINING</small>
+<div id="timer">00:05:00</div>
 <small id="timerStatus">Session not started</small>
 </div>
 
@@ -92,12 +110,11 @@ Your conversation will appear here.
 
 <div class="controls">
 <button id="start" disabled>START CHAT</button>
-<button id="finish" disabled>FINISH CHAT</button>
+<button id="finish" disabled>FINISH CHAT EARLY</button>
 <p class="notice">
-These are practice conversation profiles, not verified human customers. Messages are saved in your account's chat history. Practice conversations do not generate member earnings.
+Replies in this chat are generated automatically by software; they are not live messages from the profile owner. Messages are saved in your account's chat history. A reward is credited only after the full selected duration and subject to available funds.
 </p>
 </div>
-
 </section>
 </main>
 
@@ -122,20 +139,24 @@ const startButton = document.getElementById("start");
 const finishButton = document.getElementById("finish");
 const timer = document.getElementById("timer");
 const timerStatus = document.getElementById("timerStatus");
+const durationSelect = document.getElementById("durationSelect");
 
 let currentUser = null;
 let customer = null;
 let sessionId = null;
-let seconds = 0;
+let startedAt = null;
+let selectedDuration = 300;
 let timerInterval = null;
 let subscription = null;
 let started = false;
+let finishing = false;
 
-function showStatus(text){
-  statusBox.textContent = text;
+function showStatus(message){
+  statusBox.textContent = message;
 }
 
 function formatTime(total){
+  total = Math.max(0, Math.floor(total));
   const h = Math.floor(total / 3600);
   const m = Math.floor((total % 3600) / 60);
   const s = total % 60;
@@ -165,10 +186,17 @@ function addMessage(message,type,createdAt){
   messagesBox.scrollTop = messagesBox.scrollHeight;
 }
 
-async function loadPage(){
+function setChatControls(active){
+  input.disabled = !active;
+  sendButton.disabled = !active;
+  finishButton.disabled = !active;
+  durationSelect.disabled = active;
+  startButton.disabled = active || !customer;
+}
 
+async function loadPage(){
   if(!db){
-    showStatus("Database connection failed.");
+    showStatus("Database connection failed. Please refresh.");
     return;
   }
 
@@ -257,11 +285,50 @@ async function loadPage(){
       : "Not provided";
 
   startButton.disabled = false;
-  showStatus("Practice profile loaded. Start a conversation whenever you are ready.");
+  showStatus("Profile loaded. Choose a duration and start your chat.");
+
+  await checkExistingSession();
+}
+
+async function checkExistingSession(){
+  const {data,error} = await db
+    .from("chat_sessions")
+    .select("id,customer_id,started_at,selected_duration_seconds,status")
+    .eq("member_id",currentUser.id)
+    .eq("status","active")
+    .maybeSingle();
+
+  if(error){
+    console.error(error);
+    showStatus("Could not check for an existing chat. Please refresh.");
+    startButton.disabled = true;
+    return;
+  }
+
+  if(!data) return;
+
+  if(Number(data.customer_id) !== customer.id){
+    startButton.disabled = true;
+    showStatus("You already have an active chat with another profile. Return to that profile to finish it first.");
+    return;
+  }
+
+  if(!data.selected_duration_seconds){
+    startButton.disabled = true;
+    showStatus("An older unfinished session needs administrator attention.");
+    return;
+  }
+
+  sessionId = data.id;
+  startedAt = data.started_at;
+  selectedDuration = Number(data.selected_duration_seconds);
+  durationSelect.value = String(selectedDuration);
+
+  await activateSession();
+  showStatus("Your existing chat session has been restored.");
 }
 
 async function loadHistory(){
-
   const {data,error} = await db
     .from("chat_messages")
     .select("id,sender_type,message,created_at")
@@ -291,40 +358,54 @@ async function loadHistory(){
 }
 
 async function startChat(){
+  if(!customer || !currentUser || started) return;
 
   startButton.disabled = true;
+  durationSelect.disabled = true;
   showStatus("Creating your chat session...");
 
-  const {data,error} = await db
-    .from("chat_sessions")
-    .insert({
-      member_id:currentUser.id,
-      customer_id:customer.id,
-      status:"active",
-      started_at:new Date().toISOString()
-    })
-    .select("id")
-    .single();
+  const duration = Number(durationSelect.value);
+
+  const {data,error} = await db.rpc("start_member_chat",{
+    p_customer_id:customer.id,
+    p_duration_seconds:duration
+  });
 
   if(error || !data){
     console.error(error);
-    showStatus("Could not start the chat. Please try again.");
+    showStatus(error?.message || "Could not start the chat. Please try again.");
     startButton.disabled = false;
+    durationSelect.disabled = false;
     return;
   }
 
-  sessionId = data.id;
+  sessionId = data;
+
+  const {data:session,error:sessionError} = await db
+    .from("chat_sessions")
+    .select("id,started_at,selected_duration_seconds")
+    .eq("id",sessionId)
+    .single();
+
+  if(sessionError || !session){
+    console.error(sessionError);
+    showStatus("Your session was created, but its details could not be loaded. Refresh this page.");
+    return;
+  }
+
+  startedAt = session.started_at;
+  selectedDuration = Number(session.selected_duration_seconds);
+
+  await activateSession();
+  showStatus("Chat started. Complete the full selected duration to qualify for the reward.");
+}
+
+async function activateSession(){
   started = true;
+  finishing = false;
 
+  setChatControls(true);
   timerStatus.textContent = "Session in progress";
-  input.disabled = false;
-  sendButton.disabled = false;
-  finishButton.disabled = false;
-
-  timerInterval = setInterval(()=>{
-    seconds++;
-    timer.textContent = formatTime(seconds);
-  },1000);
 
   subscription = db
     .channel("chat-" + sessionId)
@@ -346,16 +427,35 @@ async function startChat(){
     .subscribe();
 
   await loadHistory();
-  showStatus("Chat session started. You can now send a message.");
+  updateCountdown();
+
+  if(started){
+    timerInterval = setInterval(updateCountdown,500);
+  }
+}
+
+function updateCountdown(){
+  if(!started || !startedAt) return;
+
+  const elapsed = Math.max(
+    0,
+    (Date.now() - new Date(startedAt).getTime()) / 1000
+  );
+
+  const remaining = Math.max(0,selectedDuration - elapsed);
+  timer.textContent = formatTime(remaining);
+
+  if(remaining <= 0 && !finishing){
+    finishChat(true);
+  }
 }
 
 async function sendMessage(event){
-
   event.preventDefault();
 
   const value = input.value.trim();
 
-  if(!value || !started || !sessionId) return;
+  if(!value || !started || !sessionId || finishing) return;
 
   sendButton.disabled = true;
 
@@ -379,7 +479,7 @@ async function sendMessage(event){
 
   addMessage(data.message,"sent",data.created_at);
   input.value = "";
-  showStatus("Message sent. Waiting for a reply...");
+  showStatus("Message sent. The automatic reply service is being contacted.");
 
   try{
     const {data:replyData,error:replyError} =
@@ -392,64 +492,81 @@ async function sendMessage(event){
 
     if(replyError || !replyData || !replyData.success){
       console.error("Automatic reply error:",replyError || replyData);
-      showStatus("Your message was saved, but a reply could not be generated. Please try again.");
+      showStatus("Your message was saved, but an automatic reply could not be generated.");
     }else{
-      showStatus("Your message and reply have been saved.");
+      showStatus("Your message and automatic reply have been saved.");
     }
-
   }catch(error){
     console.error(error);
-    showStatus("Your message was saved, but the reply service could not be reached.");
+    showStatus("Your message was saved, but the automatic reply service could not be reached.");
   }
 
-  sendButton.disabled = false;
+  sendButton.disabled = !started;
   input.focus();
 }
 
-async function finishChat(){
+async function finishChat(automatic=false){
+  if(!started || !sessionId || finishing) return;
 
-  if(!started || !sessionId) return;
-
+  finishing = true;
   finishButton.disabled = true;
-  showStatus("Finishing your chat session...");
+  sendButton.disabled = true;
 
-  const {error} = await db
-    .from("chat_sessions")
-    .update({
-      status:"completed",
-      ended_at:new Date().toISOString(),
-      duration_seconds:seconds,
-      amount_earned:0
-    })
-    .eq("id",sessionId)
-    .eq("member_id",currentUser.id)
-    .eq("status","active");
+  showStatus(
+    automatic
+      ? "Your selected time has ended. Confirming completion and reward..."
+      : "Finishing your chat and checking the completed time..."
+  );
 
-  if(error){
+  const {data,error} = await db.rpc("finish_member_chat",{
+    p_session_id:sessionId
+  });
+
+  if(error || !data){
     console.error(error);
-    showStatus("The session could not be finished. Please try again.");
+    finishing = false;
     finishButton.disabled = false;
+    sendButton.disabled = false;
+    showStatus(error?.message || "The session could not be finished. Please try again.");
     return;
   }
 
   started = false;
-  clearInterval(timerInterval);
+  finishing = false;
+
+  if(timerInterval){
+    clearInterval(timerInterval);
+    timerInterval = null;
+  }
 
   if(subscription){
     await db.removeChannel(subscription);
     subscription = null;
   }
 
-  input.disabled = true;
-  sendButton.disabled = true;
-  finishButton.disabled = true;
+  setChatControls(false);
+  startButton.disabled = false;
   timerStatus.textContent = "Session completed";
 
-  showStatus("Your practice conversation has been saved. No member earnings were credited.");
+  const reward = Number(data.reward_amount || 0);
+
+  if(reward > 0){
+    showStatus(
+      "Congratulations! Your full session is complete. UGX " +
+      reward.toLocaleString("en-UG") +
+      " has been credited to your wallet."
+    );
+  }else{
+    showStatus(
+      "Your chat has ended. The full selected duration was not completed, so no reward was credited."
+    );
+  }
+
+  timer.textContent = "00:00:00";
 }
 
 startButton.addEventListener("click",startChat);
-finishButton.addEventListener("click",finishChat);
+finishButton.addEventListener("click",()=>finishChat(false));
 document.getElementById("chatForm").addEventListener("submit",sendMessage);
 
 loadPage().catch(error=>{
@@ -457,6 +574,5 @@ loadPage().catch(error=>{
   showStatus("An unexpected error occurred. Please refresh the page.");
 });
 </script>
-
 </body>
 </html>
