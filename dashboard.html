@@ -33,10 +33,16 @@ nav a{background:white;color:#087fc4;text-decoration:none;padding:10px 13px;bord
 .profile-card img{width:75px;height:75px;object-fit:cover;border-radius:50%;background:#e9f5fc}
 button{border:0;border-radius:9px;padding:13px;background:#b42318;color:white;font-weight:bold;cursor:pointer}
 #message{padding:20px;background:white;border-radius:12px;margin-top:20px}
+.transaction{padding:13px 0;border-bottom:1px solid #e5edf4}
+.transaction:last-child{border-bottom:0}
+.transaction strong{display:block;margin-bottom:5px}
+.positive{color:#159b68;font-weight:bold}
+.negative{color:#b42318;font-weight:bold}
 footer{text-align:center;padding:25px;color:#718096;font-size:13px}
 </style>
 </head>
 <body>
+
 <header>
 <h2>🌍 Global Friends Uganda</h2>
 <p>Member Dashboard</p>
@@ -46,12 +52,13 @@ footer{text-align:center;padding:25px;color:#718096;font-size:13px}
 <div id="message">Connecting to your secure member account...</div>
 
 <div id="dashboard" hidden>
+
 <div class="welcome">
-<h1 id="welcomeName">Welcome to Your Dashboard!</h1>
+<h1 id="welcomeName">Welcome!</h1>
 <p>Connect with the world, share your Ugandan language skills and explore opportunities to serve foreign customers.</p>
 </div>
 
-<div id="status" class="status">Checking your account status...</div>
+<div id="status" class="status">Checking account status...</div>
 
 <nav>
 <a href="index.html">Home</a>
@@ -72,22 +79,23 @@ footer{text-align:center;padding:25px;color:#718096;font-size:13px}
 <h2 class="section-title">My Account Overview</h2>
 
 <div class="grid">
+
 <div class="card">
 <h3>Account Balance</h3>
 <div class="number" id="walletBalance">Loading...</div>
-<p class="small" id="walletInfo">Loading your secure wallet transactions...</p>
+<p class="small" id="walletInfo">Connecting to your wallet ledger...</p>
 </div>
 
 <div class="card">
 <h3>Total Completed Earnings</h3>
 <div class="number" id="earnings">Loading...</div>
-<p class="small">Calculated from completed chat sessions recorded in your account.</p>
+<p class="small">Total rewards recorded from completed chat sessions.</p>
 </div>
 
 <div class="card">
 <h3>Account Activation</h3>
 <div class="number" id="activation">Checking...</div>
-<p class="small" id="activationInfo">Your activation status from the member database.</p>
+<p class="small" id="activationInfo"></p>
 <a class="action gold" href="activate.html">View Activation</a>
 </div>
 
@@ -97,11 +105,13 @@ footer{text-align:center;padding:25px;color:#718096;font-size:13px}
 <p class="small">Update your username, phone number, profile picture and language.</p>
 <a class="action light" href="profile.html">View My Profile</a>
 </div>
+
 </div>
 
 <h2 class="section-title">Explore Our Services</h2>
 
 <div class="grid">
+
 <div class="card">
 <h3>💬 Chat With Foreigners</h3>
 <p class="small">Explore foreign customer profiles and start conversations.</p>
@@ -116,25 +126,32 @@ footer{text-align:center;padding:25px;color:#718096;font-size:13px}
 
 <div class="card">
 <h3>💰 My Earnings</h3>
-<p class="small">Your completed chat session earnings are shown in the account overview.</p>
+<p class="small">View your completed chat session earnings.</p>
 <a class="action light" href="#earningsSection">View Earnings</a>
 </div>
 
 <div class="card">
 <h3>🏦 Withdrawals</h3>
-<p class="small">Withdrawal features will be available when the secure withdrawal system is connected.</p>
+<p class="small">Withdrawal requests are not yet connected.</p>
 <span class="action gold">Coming Soon</span>
 </div>
+
 </div>
 
 <h2 class="section-title" id="earningsSection">Earnings Information</h2>
 <div class="card">
-<p class="small" id="earningsInfo">Loading your completed session records...</p>
+<p class="small" id="earningsInfo">Loading completed session records...</p>
+</div>
+
+<h2 class="section-title">Wallet Transactions</h2>
+<div class="card">
+<div id="transactionHistory" class="small">Loading wallet transactions...</div>
 </div>
 
 <div style="margin-top:25px;text-align:center">
 <button id="logoutButton">Sign Out</button>
 </div>
+
 </div>
 </main>
 
@@ -146,6 +163,7 @@ Connect With The World. Share Your Skills.<br>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="supabase-config.js"></script>
+
 <script>
 const db=window.gfSupabase;
 const message=document.getElementById("message");
@@ -160,13 +178,19 @@ function money(amount){
   return "UGX "+Number(amount||0).toLocaleString("en-UG");
 }
 
+function safeText(value){
+  return String(value??"");
+}
+
 async function loadDashboard(){
+
   if(!db){
-    showError("Database connection is unavailable. Please try again.");
+    showError("Database connection unavailable. Please try again.");
     return;
   }
 
   try{
+
     const {data:authData,error:authError}=await db.auth.getUser();
 
     if(authError||!authData.user){
@@ -189,7 +213,7 @@ async function loadDashboard(){
 
     if(profileError){
       console.error(profileError);
-      showError("We could not load your member profile. Please try again.");
+      showError("Unable to load your profile.");
       return;
     }
 
@@ -199,24 +223,19 @@ async function loadDashboard(){
       .eq("user_id",user.id)
       .maybeSingle();
 
-    if(accountError){
+    if(accountError||!account){
       console.error(accountError);
-      showError("We could not check your activation status. Please contact the administrator.");
-      return;
-    }
-
-    if(!account){
-      showError("No member account was found for this login.");
+      showError("Unable to load your membership account.");
       return;
     }
 
     const active=account.activation_status==="active";
 
     document.getElementById("welcomeName").textContent=
-      "Welcome, "+(profile?.username||"Member")+"!";
+      "Welcome, "+(profile?.username||user.email||"Member")+"!";
 
     document.getElementById("memberName").textContent=
-      profile?.username||"Member";
+      profile?.username||user.email||"Member";
 
     document.getElementById("memberPhone").textContent=
       profile?.phone_number||"Phone number not provided";
@@ -231,9 +250,10 @@ async function loadDashboard(){
     }
 
     const status=document.getElementById("status");
+
     status.textContent=active
       ?"Account status: ACTIVE — Your membership is activated."
-      :"Account status: NOT ACTIVATED — Please complete account activation.";
+      :"Account status: NOT ACTIVATED — Please complete activation.";
 
     if(!active)status.classList.add("pending");
 
@@ -241,14 +261,14 @@ async function loadDashboard(){
       active?"Active":"Pending";
 
     document.getElementById("activationInfo").textContent=
-      active
+      active&&account.activated_at
       ?"Activated on "+new Date(account.activated_at).toLocaleDateString()
       :"Your membership is waiting for activation.";
 
     message.hidden=true;
     dashboard.hidden=false;
 
-    // Load completed chat earnings.
+    // Completed chat earnings
     const {data:sessions,error:sessionsError}=await db
       .from("chat_sessions")
       .select("amount_earned,status")
@@ -259,10 +279,11 @@ async function loadDashboard(){
       console.error(sessionsError);
       document.getElementById("earnings").textContent="Unavailable";
       document.getElementById("earningsInfo").textContent=
-        "Your session earnings could not be loaded.";
+        "Unable to retrieve completed session earnings.";
     }else{
+
       const total=(sessions||[]).reduce(
-        (sum,session)=>sum+Number(session.amount_earned||0),0
+        (sum,item)=>sum+Number(item.amount_earned||0),0
       );
 
       document.getElementById("earnings").textContent=money(total);
@@ -273,21 +294,34 @@ async function loadDashboard(){
         money(total)+".";
     }
 
-    // Load this member's own secure wallet ledger.
+    // Secure wallet ledger
     const {data:transactions,error:walletError}=await db
       .from("wallet_transactions")
-      .select("amount,transaction_type")
-      .eq("user_id",user.id);
+      .select("amount,transaction_type,description,created_at")
+      .eq("user_id",user.id)
+      .order("created_at",{ascending:false});
 
     if(walletError){
-      console.error("Wallet loading error:",walletError);
+
+      console.error("Wallet error:",walletError);
+
       document.getElementById("walletBalance").textContent="Unavailable";
+
       document.getElementById("walletInfo").textContent=
-        "We could not retrieve your wallet transactions. Please try again later.";
+        "Wallet records could not be loaded. Please check your database permissions.";
+
+      document.getElementById("transactionHistory").textContent=
+        "Unable to retrieve wallet transactions.";
+
     }else{
+
       let balance=0;
+      const history=document.getElementById("transactionHistory");
+
+      history.innerHTML="";
 
       (transactions||[]).forEach(transaction=>{
+
         const amount=Number(transaction.amount||0);
         const type=String(transaction.transaction_type||"").toLowerCase();
 
@@ -296,22 +330,58 @@ async function loadDashboard(){
         }else if(type==="withdrawal"||type==="withdraw"){
           balance-=Math.abs(amount);
         }
+
+        const row=document.createElement("div");
+        row.className="transaction";
+
+        const heading=document.createElement("strong");
+        heading.textContent=
+          safeText(transaction.description||transaction.transaction_type||"Wallet transaction");
+
+        const detail=document.createElement("span");
+        detail.className=
+          (type==="withdrawal"||type==="withdraw")
+          ?"negative":"positive";
+
+        detail.textContent=
+          (type==="withdrawal"||type==="withdraw"?"-":"+")+
+          money(Math.abs(amount));
+
+        const date=document.createElement("div");
+        date.className="small";
+        date.textContent=transaction.created_at
+          ?new Date(transaction.created_at).toLocaleString()
+          :"Date unavailable";
+
+        row.appendChild(heading);
+        row.appendChild(detail);
+        row.appendChild(date);
+        history.appendChild(row);
       });
 
       document.getElementById("walletBalance").textContent=money(balance);
+
       document.getElementById("walletInfo").textContent=
         "Calculated from "+(transactions||[]).length+
-        " wallet transaction(s), including recorded rewards and withdrawals.";
+        " recorded wallet transaction(s).";
+
+      if(!transactions||transactions.length===0){
+        history.textContent="No wallet transactions have been recorded yet.";
+      }
     }
 
   }catch(error){
+
     console.error(error);
     showError("Something went wrong while loading your dashboard. Please refresh.");
+
   }
 }
 
 document.getElementById("logoutButton").addEventListener("click",async()=>{
+
   const button=document.getElementById("logoutButton");
+
   button.disabled=true;
   button.textContent="Signing out...";
 
@@ -325,9 +395,11 @@ document.getElementById("logoutButton").addEventListener("click",async()=>{
   }
 
   window.location.replace("login.html");
+
 });
 
 loadDashboard();
 </script>
+
 </body>
 </html>
