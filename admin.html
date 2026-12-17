@@ -18,14 +18,15 @@ h3{margin-top:0;color:#07549a}
 .stat strong{display:block;font-size:25px;margin-top:8px}
 button{border:0;border-radius:7px;padding:11px 15px;color:white;background:#07549a;margin:4px;cursor:pointer}
 button.reject{background:#b42318}
+button.paid{background:#087443}
 button:disabled{background:#999;cursor:not-allowed}
 input{display:block;width:100%;padding:11px;margin:8px 0;border:1px solid #cbd8e5;border-radius:7px;font-size:16px}
 .muted{color:#637587;font-size:14px}
 .notice{padding:12px;border-radius:8px;background:#fff3cd;color:#674d00;margin:12px 0}
 .success{color:#087443}
 .error{color:#b42318}
-.payment,.member,.customer{border:1px solid #dce6ef;padding:13px;border-radius:9px;margin:12px 0;overflow-wrap:anywhere}
-.payment p,.member p,.customer p{margin:7px 0}
+.payment,.member,.customer,.withdrawal{border:1px solid #dce6ef;padding:13px;border-radius:9px;margin:12px 0;overflow-wrap:anywhere}
+.payment p,.member p,.customer p,.withdrawal p{margin:7px 0}
 #status{font-weight:bold}
 a{color:#07549a}
 .member-status{display:inline-block;padding:5px 9px;border-radius:20px;font-size:13px;font-weight:bold}
@@ -34,6 +35,9 @@ a{color:#07549a}
 .missing{background:#fce1e1;color:#a11}
 .customer-form{border-top:1px solid #e1e8ef;margin-top:12px;padding-top:10px}
 .customer-message{font-size:14px;margin:8px 0}
+.withdrawal-status{display:inline-block;padding:5px 9px;border-radius:20px;background:#eaf3fc;color:#07549a;font-size:13px;font-weight:bold}
+.withdrawal-status.paid{background:#d9f5e5;color:#087443}
+.withdrawal-status.rejected{background:#fce1e1;color:#a11}
 @media(max-width:480px){.stats{grid-template-columns:1fr}}
 </style>
 </head>
@@ -79,6 +83,16 @@ Only approve payments you have independently confirmed as received. A submitted 
 </section>
 
 <section class="card">
+<h3>Withdrawal Management</h3>
+<p class="muted">Review member withdrawal requests and update their payment status.</p>
+<div class="notice">
+Send the actual mobile money payment first. Only then select Mark Paid. Rejecting a request automatically refunds the amount to the member's wallet.
+</div>
+<button onclick="loadWithdrawals()">Refresh Withdrawals</button>
+<div id="withdrawals">Loading withdrawal requests...</div>
+</section>
+
+<section class="card">
 <h3>Foreign Customer Accounts</h3>
 <p class="muted">Create a login username and six-digit PIN for each foreign customer profile.</p>
 <div class="notice">
@@ -86,11 +100,6 @@ Keep each PIN private. Give the username and PIN only to the intended customer. 
 </div>
 <button onclick="loadCustomers()">Refresh Customer List</button>
 <div id="customerList">Loading foreign customer profiles...</div>
-</section>
-
-<section class="card">
-<h3>Other Administration Areas</h3>
-<p>Earnings and Withdrawals: Not connected yet.</p>
 </section>
 </div>
 
@@ -193,7 +202,11 @@ async function loadDashboard() {
 
   displayMembers(profiles.data || [], accounts.data || []);
   displayPayments(rows);
-  await loadCustomers();
+
+  await Promise.all([
+    loadCustomers(),
+    loadWithdrawals()
+  ]);
 }
 
 function displayMembers(profiles, accounts) {
@@ -283,9 +296,122 @@ function displayPayments(rows) {
       warning.textContent = "This record does not meet the approval requirements.";
       actions.appendChild(warning);
     }
+    container.appendChild(item);
+  });
+}
+
+async function loadWithdrawals() {
+  const container = document.getElementById("withdrawals");
+  container.textContent = "Loading withdrawal requests...";
+
+  const {data, error} = await db
+    .from("withdrawal_requests")
+    .select("id,user_id,amount,payment_method,phone_number,status,admin_note,created_at,processed_at")
+    .order("created_at", {ascending:false});
+
+  if (error) {
+    container.textContent =
+      "Could not load withdrawal requests: " + error.message;
+    return;
+  }
+
+  container.innerHTML = "";
+
+  if (!data || data.length === 0) {
+    container.textContent = "No withdrawal requests have been submitted yet.";
+    return;
+  }
+
+  data.forEach(request => {
+    const item = document.createElement("div");
+    item.className = "withdrawal";
+
+    const status = String(request.status || "pending").toLowerCase();
+
+    item.innerHTML = `
+      <p><strong>Request ID:</strong> ${escapeHTML(request.id)}</p>
+      <p><strong>Member ID:</strong> ${escapeHTML(request.user_id)}</p>
+      <p><strong>Amount:</strong> UGX ${escapeHTML(Number(request.amount).toLocaleString())}</p>
+      <p><strong>Payment Method:</strong> ${escapeHTML(request.payment_method)}</p>
+      <p><strong>Payment Phone:</strong> ${escapeHTML(request.phone_number)}</p>
+      <p><strong>Requested:</strong> ${escapeHTML(formatDate(request.created_at))}</p>
+      <p><strong>Status:</strong>
+        <span class="withdrawal-status ${escapeHTML(status)}">${escapeHTML(status.toUpperCase())}</span>
+      </p>
+      ${request.processed_at ? `<p><strong>Processed:</strong> ${escapeHTML(formatDate(request.processed_at))}</p>` : ""}
+      ${request.admin_note ? `<p><strong>Admin Note:</strong> ${escapeHTML(request.admin_note)}</p>` : ""}
+      <div class="withdrawal-actions"></div>
+    `;
+
+    const actions = item.querySelector(".withdrawal-actions");
+
+    if (status === "pending") {
+      const paidButton = document.createElement("button");
+      paidButton.textContent = "Mark Paid";
+      paidButton.className = "paid";
+      paidButton.onclick = () => reviewWithdrawal(request, "paid", paidButton);
+
+      const rejectButton = document.createElement("button");
+      rejectButton.textContent = "Reject & Refund";
+      rejectButton.className = "reject";
+      rejectButton.onclick = () => reviewWithdrawal(request, "rejected", rejectButton);
+
+      actions.append(paidButton, rejectButton);
+    }
 
     container.appendChild(item);
   });
+}
+
+async function reviewWithdrawal(request, decision, button) {
+  const amount = Number(request.amount).toLocaleString();
+  let note = "";
+
+  if (decision === "paid") {
+    const confirmed = confirm(
+      "Have you already sent UGX " + amount +
+      " to " + request.phone_number +
+      " using " + request.payment_method +
+      "?\n\nOnly continue if the transfer has actually been made."
+    );
+
+    if (!confirmed) return;
+
+    note = "Mobile money payment sent and confirmed by administrator.";
+  } else {
+    const confirmed = confirm(
+      "Reject withdrawal request #" + request.id +
+      " for UGX " + amount +
+      "?\n\nThe amount will automatically be returned to the member's wallet."
+    );
+
+    if (!confirmed) return;
+
+    note = "Rejected by administrator. Amount refunded to member wallet.";
+  }
+
+  button.disabled = true;
+
+  const {data, error} = await db.rpc("admin_review_withdrawal", {
+    p_request_id: request.id,
+    p_decision: decision,
+    p_admin_note: note
+  });
+
+  if (error) {
+    alert("Withdrawal review failed: " + error.message);
+    button.disabled = false;
+    return;
+  }
+
+  if (!data || data.success !== true) {
+    alert("The database did not confirm the withdrawal review.");
+    button.disabled = false;
+    return;
+  }
+
+  alert(data.message || "Withdrawal request updated successfully.");
+  await loadWithdrawals();
 }
 
 async function loadCustomers() {
