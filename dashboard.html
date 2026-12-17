@@ -51,9 +51,7 @@ footer{text-align:center;padding:25px;color:#718096;font-size:13px}
 <p>Connect with the world, share your Ugandan language skills and explore opportunities to serve foreign customers.</p>
 </div>
 
-<div id="status" class="status">
-Checking your account status...
-</div>
+<div id="status" class="status">Checking your account status...</div>
 
 <nav>
 <a href="index.html">Home</a>
@@ -76,8 +74,8 @@ Checking your account status...
 <div class="grid">
 <div class="card">
 <h3>Account Balance</h3>
-<div class="number">Not available</div>
-<p class="small">Your wallet balance will appear when the secure wallet ledger is connected.</p>
+<div class="number" id="walletBalance">Loading...</div>
+<p class="small" id="walletInfo">Loading your secure wallet transactions...</p>
 </div>
 
 <div class="card">
@@ -124,7 +122,7 @@ Checking your account status...
 
 <div class="card">
 <h3>🏦 Withdrawals</h3>
-<p class="small">Withdrawal features will be available when the secure wallet system is connected.</p>
+<p class="small">Withdrawal features will be available when the secure withdrawal system is connected.</p>
 <span class="action gold">Coming Soon</span>
 </div>
 </div>
@@ -247,9 +245,10 @@ async function loadDashboard(){
       ?"Activated on "+new Date(account.activated_at).toLocaleDateString()
       :"Your membership is waiting for activation.";
 
-    document.getElementById("message").hidden=true;
+    message.hidden=true;
     dashboard.hidden=false;
 
+    // Load completed chat earnings.
     const {data:sessions,error:sessionsError}=await db
       .from("chat_sessions")
       .select("amount_earned,status")
@@ -274,8 +273,35 @@ async function loadDashboard(){
         money(total)+".";
     }
 
-    if(!active){
-      document.getElementById("status").classList.add("pending");
+    // Load this member's own secure wallet ledger.
+    const {data:transactions,error:walletError}=await db
+      .from("wallet_transactions")
+      .select("amount,transaction_type")
+      .eq("user_id",user.id);
+
+    if(walletError){
+      console.error("Wallet loading error:",walletError);
+      document.getElementById("walletBalance").textContent="Unavailable";
+      document.getElementById("walletInfo").textContent=
+        "We could not retrieve your wallet transactions. Please try again later.";
+    }else{
+      let balance=0;
+
+      (transactions||[]).forEach(transaction=>{
+        const amount=Number(transaction.amount||0);
+        const type=String(transaction.transaction_type||"").toLowerCase();
+
+        if(type==="reward"||type==="welcome_bonus"){
+          balance+=amount;
+        }else if(type==="withdrawal"||type==="withdraw"){
+          balance-=Math.abs(amount);
+        }
+      });
+
+      document.getElementById("walletBalance").textContent=money(balance);
+      document.getElementById("walletInfo").textContent=
+        "Calculated from "+(transactions||[]).length+
+        " wallet transaction(s), including recorded rewards and withdrawals.";
     }
 
   }catch(error){
