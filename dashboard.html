@@ -32,17 +32,26 @@ nav a{background:white;color:#087fc4;text-decoration:none;padding:10px 13px;bord
 .profile-card{display:flex;align-items:center;gap:15px}
 .profile-card img{width:75px;height:75px;object-fit:cover;border-radius:50%;background:#e9f5fc}
 button{border:0;border-radius:9px;padding:13px;background:#b42318;color:white;font-weight:bold;cursor:pointer}
+button:disabled{opacity:.6}
 #message{padding:20px;background:white;border-radius:12px;margin-top:20px}
 .transaction{padding:13px 0;border-bottom:1px solid #e5edf4}
 .transaction:last-child{border-bottom:0}
 .transaction strong{display:block;margin-bottom:5px}
 .positive{color:#159b68;font-weight:bold}
 .negative{color:#b42318;font-weight:bold}
+input,select{width:100%;padding:13px;border:1px solid #ccd8e3;border-radius:8px;margin:7px 0 14px;font-size:15px;background:white}
+label{font-weight:bold;font-size:14px}
+.submit{background:#159b68;width:100%;margin-top:8px}
+.request{padding:14px 0;border-bottom:1px solid #e5edf4}
+.request:last-child{border-bottom:0}
+.badge{display:inline-block;padding:5px 9px;border-radius:20px;background:#fff1ce;color:#805500;font-size:12px;font-weight:bold}
+.badge.paid{background:#e5f7ed;color:#17623d}
+.badge.rejected{background:#fde8e7;color:#a12622}
+.notice{background:#fff4d6;color:#805500;padding:12px;border-radius:9px;font-size:13px;line-height:1.5}
 footer{text-align:center;padding:25px;color:#718096;font-size:13px}
 </style>
 </head>
 <body>
-
 <header>
 <h2>🌍 Global Friends Uganda</h2>
 <p>Member Dashboard</p>
@@ -79,7 +88,6 @@ footer{text-align:center;padding:25px;color:#718096;font-size:13px}
 <h2 class="section-title">My Account Overview</h2>
 
 <div class="grid">
-
 <div class="card">
 <h3>Account Balance</h3>
 <div class="number" id="walletBalance">Loading...</div>
@@ -105,13 +113,10 @@ footer{text-align:center;padding:25px;color:#718096;font-size:13px}
 <p class="small">Update your username, phone number, profile picture and language.</p>
 <a class="action light" href="profile.html">View My Profile</a>
 </div>
-
 </div>
 
 <h2 class="section-title">Explore Our Services</h2>
-
 <div class="grid">
-
 <div class="card">
 <h3>💬 Chat With Foreigners</h3>
 <p class="small">Explore foreign customer profiles and start conversations.</p>
@@ -120,7 +125,7 @@ footer{text-align:center;padding:25px;color:#718096;font-size:13px}
 
 <div class="card">
 <h3>📚 Teach Ugandan Languages</h3>
-<p class="small">Share Luganda and other Ugandan languages with people around the world.</p>
+<p class="small">Share Luganda and other Ugandan languages.</p>
 <a class="action green" href="customers.html">Explore Opportunities</a>
 </div>
 
@@ -129,13 +134,40 @@ footer{text-align:center;padding:25px;color:#718096;font-size:13px}
 <p class="small">View your completed chat session earnings.</p>
 <a class="action light" href="#earningsSection">View Earnings</a>
 </div>
-
-<div class="card">
-<h3>🏦 Withdrawals</h3>
-<p class="small">Withdrawal requests are not yet connected.</p>
-<span class="action gold">Coming Soon</span>
 </div>
 
+<h2 class="section-title">💳 Request a Withdrawal</h2>
+<div class="card">
+<p class="small">Request payment of money available in your wallet. Your request will be reviewed by the administrator.</p>
+<p><strong>Available balance: <span id="withdrawBalance">Loading...</span></strong></p>
+
+<div id="withdrawNotice" class="notice">
+Only request money that is available in your wallet. Submission does not mean payment has been sent.
+</div>
+
+<form id="withdrawForm">
+<label for="withdrawAmount">Withdrawal amount (UGX)</label>
+<input id="withdrawAmount" type="number" min="1" step="1" placeholder="Enter amount" required>
+
+<label for="paymentMethod">Mobile money method</label>
+<select id="paymentMethod" required>
+<option value="">Choose payment method</option>
+<option value="Airtel Money">Airtel Money</option>
+<option value="MTN Mobile Money">MTN Mobile Money</option>
+</select>
+
+<label for="withdrawPhone">Mobile money phone number</label>
+<input id="withdrawPhone" type="tel" maxlength="20" placeholder="Example: 075XXXXXXX" required>
+
+<button class="submit" id="withdrawButton" type="submit">Submit Withdrawal Request</button>
+</form>
+
+<p id="withdrawMessage" class="small" aria-live="polite"></p>
+</div>
+
+<h2 class="section-title">My Withdrawal History</h2>
+<div class="card">
+<div id="withdrawalHistory" class="small">Loading withdrawal history...</div>
 </div>
 
 <h2 class="section-title" id="earningsSection">Earnings Information</h2>
@@ -169,6 +201,10 @@ const db=window.gfSupabase;
 const message=document.getElementById("message");
 const dashboard=document.getElementById("dashboard");
 
+let currentUser=null;
+let accountActive=false;
+let walletBalance=0;
+
 function showError(text){
   message.hidden=false;
   message.textContent=text;
@@ -182,15 +218,199 @@ function safeText(value){
   return String(value??"");
 }
 
-async function loadDashboard(){
+function escapeHTML(value){
+  return String(value??"").replace(/[&<>"']/g,function(c){
+    return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c];
+  });
+}
 
+function setWithdrawMessage(text,isError=false){
+  const el=document.getElementById("withdrawMessage");
+  el.textContent=text;
+  el.style.color=isError?"#b42318":"#159b68";
+}
+
+async function loadWallet(){
+  const {data:transactions,error}=await db
+    .from("wallet_transactions")
+    .select("amount,transaction_type,description,created_at")
+    .eq("user_id",currentUser.id)
+    .order("created_at",{ascending:false});
+
+  if(error){
+    console.error("Wallet error:",error);
+    document.getElementById("walletBalance").textContent="Unavailable";
+    document.getElementById("withdrawBalance").textContent="Unavailable";
+    document.getElementById("walletInfo").textContent="Wallet records could not be loaded.";
+    document.getElementById("transactionHistory").textContent="Unable to retrieve wallet transactions.";
+    return false;
+  }
+
+  walletBalance=0;
+  const history=document.getElementById("transactionHistory");
+  history.innerHTML="";
+
+  (transactions||[]).forEach(transaction=>{
+    const amount=Number(transaction.amount||0);
+    const type=String(transaction.transaction_type||"").toLowerCase();
+
+    if(["reward","welcome_bonus","withdrawal_refund"].includes(type)){
+      walletBalance+=amount;
+    }else if(["withdrawal","withdraw"].includes(type)){
+      walletBalance-=Math.abs(amount);
+    }
+
+    const row=document.createElement("div");
+    row.className="transaction";
+
+    const heading=document.createElement("strong");
+    heading.textContent=safeText(transaction.description||transaction.transaction_type||"Wallet transaction");
+
+    const detail=document.createElement("span");
+    const negative=["withdrawal","withdraw"].includes(type);
+    detail.className=negative?"negative":"positive";
+    detail.textContent=(negative?"-":"+")+money(Math.abs(amount));
+
+    const date=document.createElement("div");
+    date.className="small";
+    date.textContent=transaction.created_at
+      ?new Date(transaction.created_at).toLocaleString()
+      :"Date unavailable";
+
+    row.appendChild(heading);
+    row.appendChild(detail);
+    row.appendChild(date);
+    history.appendChild(row);
+  });
+
+  document.getElementById("walletBalance").textContent=money(walletBalance);
+  document.getElementById("withdrawBalance").textContent=money(walletBalance);
+  document.getElementById("walletInfo").textContent=
+    "Calculated from "+(transactions||[]).length+" recorded wallet transactions.";
+
+  if(!transactions||transactions.length===0){
+    history.textContent="No wallet transactions have been recorded yet.";
+  }
+
+  return true;
+}
+
+async function loadWithdrawalHistory(){
+  const history=document.getElementById("withdrawalHistory");
+  history.textContent="Loading withdrawal history...";
+
+  const {data,error}=await db
+    .from("withdrawal_requests")
+    .select("id,amount,payment_method,phone_number,status,admin_note,created_at,processed_at")
+    .eq("user_id",currentUser.id)
+    .order("created_at",{ascending:false});
+
+  if(error){
+    console.error("Withdrawal history error:",error);
+    history.textContent="Unable to load withdrawal history. Please refresh.";
+    return;
+  }
+
+  if(!data||data.length===0){
+    history.textContent="You have not submitted any withdrawal requests yet.";
+    return;
+  }
+
+  history.innerHTML="";
+
+  data.forEach(item=>{
+    const status=String(item.status||"pending").toLowerCase();
+    const row=document.createElement("div");
+    row.className="request";
+
+    const badgeClass=status==="paid"?"paid":status==="rejected"?"rejected":"";
+
+    row.innerHTML=
+      "<strong>Request #"+escapeHTML(item.id)+" — "+money(item.amount)+"</strong>"+
+      "<p class='small'>"+escapeHTML(item.payment_method||"Payment method unavailable")+
+      " · "+escapeHTML(item.phone_number||"Phone unavailable")+"</p>"+
+      "<span class='badge "+badgeClass+"'>"+escapeHTML(status.toUpperCase())+"</span>"+
+      "<p class='small'>Submitted: "+(item.created_at?new Date(item.created_at).toLocaleString():"Date unavailable")+"</p>"+
+      (item.admin_note?"<p class='small'>Administrator note: "+escapeHTML(item.admin_note)+"</p>":"");
+
+    history.appendChild(row);
+  });
+}
+
+async function submitWithdrawal(event){
+  event.preventDefault();
+
+  if(!accountActive){
+    setWithdrawMessage("Your account must be activated before requesting a withdrawal.",true);
+    return;
+  }
+
+  const amount=Number(document.getElementById("withdrawAmount").value);
+  const method=document.getElementById("paymentMethod").value;
+  const phone=document.getElementById("withdrawPhone").value.trim();
+  const button=document.getElementById("withdrawButton");
+
+  if(!Number.isFinite(amount)||amount<=0||!Number.isInteger(amount)){
+    setWithdrawMessage("Enter a valid whole-number withdrawal amount.",true);
+    return;
+  }
+
+  if(amount>walletBalance){
+    setWithdrawMessage("Your requested amount is greater than your available wallet balance.",true);
+    return;
+  }
+
+  if(!method){
+    setWithdrawMessage("Please choose Airtel Money or MTN Mobile Money.",true);
+    return;
+  }
+
+  if(phone.length<9||phone.length>20){
+    setWithdrawMessage("Please enter a valid mobile money phone number.",true);
+    return;
+  }
+
+  if(!confirm("Submit a withdrawal request for "+money(amount)+" to "+phone+" using "+method+"?")){
+    return;
+  }
+
+  button.disabled=true;
+  button.textContent="Submitting...";
+
+  try{
+    const {data,error}=await db.rpc("request_member_withdrawal",{
+      p_amount:amount,
+      p_payment_method:method,
+      p_phone_number:phone
+    });
+
+    if(error)throw error;
+
+    setWithdrawMessage(
+      "Request #"+data.request_id+" submitted successfully. Status: PENDING. Payment is awaiting administrator processing."
+    );
+
+    document.getElementById("withdrawForm").reset();
+
+    await loadWallet();
+    await loadWithdrawalHistory();
+
+  }catch(error){
+    console.error("Withdrawal submission error:",error);
+    setWithdrawMessage(error.message||"Unable to submit your withdrawal request.",true);
+  }finally{
+    button.disabled=false;
+    button.textContent="Submit Withdrawal Request";
+  }
+}
+
+async function loadDashboard(){
   if(!db){
     showError("Database connection unavailable. Please try again.");
     return;
   }
 
   try{
-
     const {data:authData,error:authError}=await db.auth.getUser();
 
     if(authError||!authData.user){
@@ -198,9 +418,9 @@ async function loadDashboard(){
       return;
     }
 
-    const user=authData.user;
+    currentUser=authData.user;
 
-    if(user.user_metadata?.account_type==="foreign_customer"){
+    if(currentUser.user_metadata?.account_type==="foreign_customer"){
       window.location.replace("customer-dashboard.html");
       return;
     }
@@ -208,7 +428,7 @@ async function loadDashboard(){
     const {data:profile,error:profileError}=await db
       .from("profiles")
       .select("username,phone_number,language,avatar_url")
-      .eq("user_id",user.id)
+      .eq("user_id",currentUser.id)
       .maybeSingle();
 
     if(profileError){
@@ -220,7 +440,7 @@ async function loadDashboard(){
     const {data:account,error:accountError}=await db
       .from("member_accounts")
       .select("activation_status,activated_at")
-      .eq("user_id",user.id)
+      .eq("user_id",currentUser.id)
       .maybeSingle();
 
     if(accountError||!account){
@@ -229,13 +449,13 @@ async function loadDashboard(){
       return;
     }
 
-    const active=account.activation_status==="active";
+    accountActive=account.activation_status==="active";
 
     document.getElementById("welcomeName").textContent=
-      "Welcome, "+(profile?.username||user.email||"Member")+"!";
+      "Welcome, "+(profile?.username||currentUser.email||"Member")+"!";
 
     document.getElementById("memberName").textContent=
-      profile?.username||user.email||"Member";
+      profile?.username||currentUser.email||"Member";
 
     document.getElementById("memberPhone").textContent=
       profile?.phone_number||"Phone number not provided";
@@ -250,138 +470,61 @@ async function loadDashboard(){
     }
 
     const status=document.getElementById("status");
-
-    status.textContent=active
+    status.textContent=accountActive
       ?"Account status: ACTIVE — Your membership is activated."
       :"Account status: NOT ACTIVATED — Please complete activation.";
 
-    if(!active)status.classList.add("pending");
+    if(!accountActive)status.classList.add("pending");
 
     document.getElementById("activation").textContent=
-      active?"Active":"Pending";
+      accountActive?"Active":"Pending";
 
     document.getElementById("activationInfo").textContent=
-      active&&account.activated_at
+      accountActive&&account.activated_at
       ?"Activated on "+new Date(account.activated_at).toLocaleDateString()
       :"Your membership is waiting for activation.";
+
+    if(!accountActive){
+      document.getElementById("withdrawForm").querySelector("button").disabled=true;
+      setWithdrawMessage("Account activation is required before withdrawals are available.",true);
+    }
 
     message.hidden=true;
     dashboard.hidden=false;
 
-    // Completed chat earnings
     const {data:sessions,error:sessionsError}=await db
       .from("chat_sessions")
       .select("amount_earned,status")
-      .eq("member_id",user.id)
+      .eq("member_id",currentUser.id)
       .eq("status","completed");
 
     if(sessionsError){
       console.error(sessionsError);
       document.getElementById("earnings").textContent="Unavailable";
-      document.getElementById("earningsInfo").textContent=
-        "Unable to retrieve completed session earnings.";
+      document.getElementById("earningsInfo").textContent="Unable to retrieve completed session earnings.";
     }else{
-
       const total=(sessions||[]).reduce(
         (sum,item)=>sum+Number(item.amount_earned||0),0
       );
 
       document.getElementById("earnings").textContent=money(total);
-
       document.getElementById("earningsInfo").textContent=
-        (sessions||[]).length+
-        " completed chat session(s) recorded. Total recorded session earnings: "+
-        money(total)+".";
+        (sessions||[]).length+" completed chat session(s) recorded. Total recorded session earnings: "+money(total)+".";
     }
 
-    // Secure wallet ledger
-    const {data:transactions,error:walletError}=await db
-      .from("wallet_transactions")
-      .select("amount,transaction_type,description,created_at")
-      .eq("user_id",user.id)
-      .order("created_at",{ascending:false});
-
-    if(walletError){
-
-      console.error("Wallet error:",walletError);
-
-      document.getElementById("walletBalance").textContent="Unavailable";
-
-      document.getElementById("walletInfo").textContent=
-        "Wallet records could not be loaded. Please check your database permissions.";
-
-      document.getElementById("transactionHistory").textContent=
-        "Unable to retrieve wallet transactions.";
-
-    }else{
-
-      let balance=0;
-      const history=document.getElementById("transactionHistory");
-
-      history.innerHTML="";
-
-      (transactions||[]).forEach(transaction=>{
-
-        const amount=Number(transaction.amount||0);
-        const type=String(transaction.transaction_type||"").toLowerCase();
-
-        if(type==="reward"||type==="welcome_bonus"){
-          balance+=amount;
-        }else if(type==="withdrawal"||type==="withdraw"){
-          balance-=Math.abs(amount);
-        }
-
-        const row=document.createElement("div");
-        row.className="transaction";
-
-        const heading=document.createElement("strong");
-        heading.textContent=
-          safeText(transaction.description||transaction.transaction_type||"Wallet transaction");
-
-        const detail=document.createElement("span");
-        detail.className=
-          (type==="withdrawal"||type==="withdraw")
-          ?"negative":"positive";
-
-        detail.textContent=
-          (type==="withdrawal"||type==="withdraw"?"-":"+")+
-          money(Math.abs(amount));
-
-        const date=document.createElement("div");
-        date.className="small";
-        date.textContent=transaction.created_at
-          ?new Date(transaction.created_at).toLocaleString()
-          :"Date unavailable";
-
-        row.appendChild(heading);
-        row.appendChild(detail);
-        row.appendChild(date);
-        history.appendChild(row);
-      });
-
-      document.getElementById("walletBalance").textContent=money(balance);
-
-      document.getElementById("walletInfo").textContent=
-        "Calculated from "+(transactions||[]).length+
-        " recorded wallet transaction(s).";
-
-      if(!transactions||transactions.length===0){
-        history.textContent="No wallet transactions have been recorded yet.";
-      }
-    }
+    await loadWallet();
+    await loadWithdrawalHistory();
 
   }catch(error){
-
     console.error(error);
     showError("Something went wrong while loading your dashboard. Please refresh.");
-
   }
 }
 
+document.getElementById("withdrawForm").addEventListener("submit",submitWithdrawal);
+
 document.getElementById("logoutButton").addEventListener("click",async()=>{
-
   const button=document.getElementById("logoutButton");
-
   button.disabled=true;
   button.textContent="Signing out...";
 
@@ -395,11 +538,9 @@ document.getElementById("logoutButton").addEventListener("click",async()=>{
   }
 
   window.location.replace("login.html");
-
 });
 
 loadDashboard();
 </script>
-
 </body>
 </html>
