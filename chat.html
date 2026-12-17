@@ -147,9 +147,13 @@ let sessionId = null;
 let startedAt = null;
 let selectedDuration = 300;
 let timerInterval = null;
+let autoFinishTimeout = null;
 let subscription = null;
 let started = false;
 let finishing = false;
+let autoFinishScheduled = false;
+
+const FINISH_SAFETY_DELAY_MS = 3000;
 
 function showStatus(message){
   statusBox.textContent = message;
@@ -403,6 +407,12 @@ async function startChat(){
 async function activateSession(){
   started = true;
   finishing = false;
+  autoFinishScheduled = false;
+
+  if(autoFinishTimeout){
+    clearTimeout(autoFinishTimeout);
+    autoFinishTimeout = null;
+  }
 
   setChatControls(true);
   timerStatus.textContent = "Session in progress";
@@ -429,9 +439,30 @@ async function activateSession(){
   await loadHistory();
   updateCountdown();
 
-  if(started){
-    timerInterval = setInterval(updateCountdown,500);
+  if(started && timerInterval === null){
+    timerInterval = setInterval(updateCountdown,250);
   }
+}
+
+function scheduleAutomaticFinish(){
+  if(!started || finishing || autoFinishScheduled) return;
+
+  autoFinishScheduled = true;
+  timerStatus.textContent = "Time reached. Confirming full session...";
+  showStatus("Your selected time has ended. Waiting briefly to confirm the full duration.");
+
+  if(timerInterval){
+    clearInterval(timerInterval);
+    timerInterval = null;
+  }
+
+  autoFinishTimeout = setTimeout(()=>{
+    autoFinishTimeout = null;
+    autoFinishScheduled = false;
+    if(started && !finishing){
+      finishChat(true);
+    }
+  },FINISH_SAFETY_DELAY_MS);
 }
 
 function updateCountdown(){
@@ -445,8 +476,8 @@ function updateCountdown(){
   const remaining = Math.max(0,selectedDuration - elapsed);
   timer.textContent = formatTime(remaining);
 
-  if(remaining <= 0 && !finishing){
-    finishChat(true);
+  if(remaining <= 0){
+    scheduleAutomaticFinish();
   }
 }
 
@@ -511,6 +542,13 @@ async function finishChat(automatic=false){
   finishing = true;
   finishButton.disabled = true;
   sendButton.disabled = true;
+
+  if(autoFinishTimeout){
+    clearTimeout(autoFinishTimeout);
+    autoFinishTimeout = null;
+  }
+
+  autoFinishScheduled = false;
 
   showStatus(
     automatic
