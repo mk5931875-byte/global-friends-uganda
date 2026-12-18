@@ -5,6 +5,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Foreign Customers | Global Friends Uganda</title>
+
 <style>
 *{box-sizing:border-box}
 body{margin:0;font-family:Arial,sans-serif;background:#f2f7fc;color:#18324b}
@@ -23,15 +24,14 @@ nav a{background:white;color:#087fc4;text-decoration:none;padding:11px;border-ra
 .photo{width:100px;height:100px;border-radius:50%;object-fit:cover;background:#e4f2fa;margin:0 auto 12px}
 .card h3{margin:7px 0;color:#18324b}
 .country{color:#718096;font-size:14px}
-.status{font-size:13px;font-weight:bold;margin:12px 0;color:#159b68}
-.price{font-size:18px;font-weight:bold;color:#087fc4;margin:12px 0}
-.price-note{font-size:11px;color:#718096;line-height:1.5}
+.price{font-size:18px;font-weight:bold;color:#087fc4;margin:16px 0}
 button{width:100%;border:0;background:#087fc4;color:white;padding:13px;border-radius:9px;font-weight:bold;cursor:pointer;margin-top:12px}
 button:disabled{opacity:.5}
 #message{padding:14px;background:white;border-radius:10px;margin:15px 0;line-height:1.5}
 footer{text-align:center;padding:25px;color:#718096;font-size:13px}
 </style>
 </head>
+
 <body>
 
 <header>
@@ -43,7 +43,7 @@ footer{text-align:center;padding:25px;color:#718096;font-size:13px}
 
 <div class="intro">
 <h1>Meet People Around The World 🌍</h1>
-<p>Connect across cultures, practise languages and learn about different countries through conversations.</p>
+<p>Connect across cultures, share languages and learn about different countries through conversations.</p>
 </div>
 
 <nav>
@@ -53,12 +53,13 @@ footer{text-align:center;padding:25px;color:#718096;font-size:13px}
 </nav>
 
 <div class="notice">
-<strong>About these conversations:</strong>
-These are practice conversation profiles, not verified human customers. You can practise languages and exchange cultural information with them. Practice conversations do not qualify for member earnings.
+<strong>Conversation information:</strong>
+Some replies may be generated automatically by software when a customer is unavailable. Eligible member rewards require completing the full selected session and are subject to available verified funds.
 </div>
 
 <h2>Foreign Customer Profiles</h2>
-<p class="country">Explore the available conversation profiles.</p>
+<p class="country">Explore the available customer profiles.</p>
+
 <div id="message">Checking your account...</div>
 <div class="grid" id="customerGrid"></div>
 
@@ -83,7 +84,6 @@ function showMessage(text){
 }
 
 async function loadCustomers(){
-
   if(!db){
     showMessage("Database connection failed. Please try again later.");
     return;
@@ -94,7 +94,7 @@ async function loadCustomers(){
       await db.auth.getSession();
 
     if(sessionError || !sessionData.session){
-      showMessage("Please log in to view conversation profiles.");
+      showMessage("Please log in to view customer profiles.");
       setTimeout(function(){
         window.location.href = "login.html";
       },1800);
@@ -146,7 +146,7 @@ async function loadCustomers(){
       }
     }
 
-    showMessage("Loading conversation profiles...");
+    showMessage("Loading customer profiles...");
 
     const {data:customers,error:customerError} = await db
       .from("foreign_customers")
@@ -160,7 +160,7 @@ async function loadCustomers(){
     }
 
     if(!customers || customers.length === 0){
-      showMessage("No active conversation profiles are available.");
+      showMessage("No active customer profiles are available.");
       return;
     }
 
@@ -187,27 +187,19 @@ async function loadCustomers(){
       };
 
       const name = document.createElement("h3");
-      name.textContent = customer.name || "Conversation Profile";
+      name.textContent = customer.name || "Customer Profile";
 
       const country = document.createElement("div");
       country.className = "country";
       country.textContent = customer.country || "Country not provided";
 
-      const status = document.createElement("div");
-      status.className = "status";
-      status.textContent = "● Practice conversation";
-
       const earning = document.createElement("div");
       earning.className = "price";
+
       earning.textContent =
         customer.earning_per_service != null
         ? "UGX " + Number(customer.earning_per_service).toLocaleString("en-UG")
         : "Amount not provided";
-
-      const description = document.createElement("p");
-      description.className = "price-note";
-      description.textContent =
-        "Listed amount only. Practice conversations do not generate member earnings.";
 
       const button = document.createElement("button");
       button.type = "button";
@@ -223,9 +215,7 @@ async function loadCustomers(){
         photo,
         name,
         country,
-        status,
         earning,
-        description,
         button
       );
 
@@ -233,7 +223,7 @@ async function loadCustomers(){
     });
 
     showMessage(
-      customers.length + " conversation profiles loaded successfully."
+      customers.length + " customer profiles loaded successfully."
     );
 
   }catch(error){
