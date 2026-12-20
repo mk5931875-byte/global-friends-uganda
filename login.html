@@ -4,239 +4,225 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Login | Global Friends Uganda</title>
+<title>Global Friends Uganda | Login</title>
+
 <style>
-*{box-sizing:border-box}
-body{margin:0;font-family:Arial,sans-serif;background:#eef5fb;color:#19344c}
-header{background:#073b70;color:white;text-align:center;padding:24px 12px}
-main{max-width:440px;margin:35px auto;padding:15px}
-.card{background:white;padding:25px;border-radius:13px;box-shadow:0 3px 14px #00000012}
-h2{margin-top:0;color:#07549a}
-label{display:block;margin-top:16px;font-weight:bold}
-input,select{width:100%;padding:13px;margin-top:7px;border:1px solid #cbd6e0;border-radius:7px;font-size:16px}
-button{width:100%;padding:14px;margin-top:22px;background:#07549a;color:white;border:0;border-radius:7px;font-size:16px;font-weight:bold}
-button:disabled{opacity:.6}
-#message{margin-top:16px;line-height:1.5;overflow-wrap:anywhere}
-.error{color:#b42318}
-.success{color:#087443}
-a{color:#07549a}
+* {
+    box-sizing: border-box;
+}
+
+body {
+    margin: 0;
+    min-height: 100vh;
+    font-family: Arial, sans-serif;
+    background: linear-gradient(135deg, #e6f5ff, #fff5e6);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 20px;
+}
+
+.container {
+    background: white;
+    width: 100%;
+    max-width: 430px;
+    padding: 30px 24px;
+    border-radius: 18px;
+    box-shadow: 0 8px 30px rgba(0,0,0,0.10);
+}
+
+.logo {
+    text-align: center;
+    font-size: 38px;
+}
+
+h1 {
+    text-align: center;
+    color: #07569b;
+    font-size: 23px;
+    margin-bottom: 8px;
+}
+
+.welcome {
+    text-align: center;
+    color: #555;
+    margin-bottom: 25px;
+}
+
+h2 {
+    color: #123c60;
+    font-size: 19px;
+}
+
+label {
+    display: block;
+    margin: 17px 0 7px;
+    color: #263d52;
+    font-weight: bold;
+}
+
+input, select {
+    width: 100%;
+    padding: 14px;
+    border: 1px solid #ccd7e1;
+    border-radius: 9px;
+    font-size: 16px;
+    outline: none;
+}
+
+input:focus {
+    border-color: #0879d1;
+}
+
+.password-box {
+    position: relative;
+}
+
+.password-box input {
+    padding-right: 50px;
+}
+
+.eye-button {
+    position: absolute;
+    right: 12px;
+    top: 50%;
+    transform: translateY(-50%);
+    border: none;
+    background: transparent;
+    font-size: 22px;
+    cursor: pointer;
+    padding: 5px;
+}
+
+.login-button {
+    width: 100%;
+    padding: 15px;
+    background: #0875c9;
+    color: white;
+    border: none;
+    border-radius: 9px;
+    font-size: 17px;
+    font-weight: bold;
+    margin-top: 25px;
+    cursor: pointer;
+}
+
+.login-button:hover {
+    background: #05599c;
+}
+
+.home {
+    display: block;
+    text-align: center;
+    margin-top: 22px;
+    color: #0875c9;
+    text-decoration: none;
+    font-weight: bold;
+}
+
+.message {
+    text-align: center;
+    margin-top: 15px;
+    color: #c0392b;
+    font-size: 14px;
+}
 </style>
 </head>
+
 <body>
-<header>
-<h2>GLOBAL FRIENDS UGANDA</h2>
-<p>Welcome Back</p>
-</header>
-<main>
-<div class="card">
-<h2>Account Login</h2>
 
-<label for="accountType">Choose account type</label>
-<select id="accountType">
-<option value="member">Ugandan Member</option>
-<option value="customer">Foreign Customer</option>
-</select>
+<div class="container">
 
-<form id="loginForm">
-<div id="memberFields">
-<p>Enter your registered username, phone number and password.</p>
-<label for="username">Username</label>
-<input id="username" type="text" autocomplete="username">
+    <div class="logo">🌍</div>
 
-<label for="phone">Phone Number</label>
-<input id="phone" type="tel" autocomplete="tel">
+    <h1>GLOBAL FRIENDS UGANDA</h1>
 
-<label for="password">Password</label>
-<input id="password" type="password" autocomplete="current-password">
+    <p class="welcome">Welcome Back</p>
+
+    <h2>Account Login</h2>
+
+    <label for="account">Choose account type</label>
+
+    <select id="account">
+        <option value="member">Ugandan Member</option>
+    </select>
+
+    <p style="color:#555;font-size:14px;">
+        Enter your registered username, phone number and password.
+    </p>
+
+    <form id="loginForm">
+
+        <label for="username">Username</label>
+        <input
+            type="text"
+            id="username"
+            placeholder="Enter your username"
+            required
+        >
+
+        <label for="phone">Phone Number</label>
+        <input
+            type="tel"
+            id="phone"
+            placeholder="Enter your phone number"
+            required
+        >
+
+        <label for="password">Password</label>
+
+        <div class="password-box">
+            <input
+                type="password"
+                id="password"
+                placeholder="Enter your password"
+                required
+            >
+
+            <button
+                type="button"
+                class="eye-button"
+                id="togglePassword"
+                aria-label="Show password"
+            >👁️</button>
+        </div>
+
+        <button type="submit" class="login-button">
+            Log In
+        </button>
+
+        <p id="message" class="message"></p>
+
+    </form>
+
+    <a href="index.html" class="home">
+        ← Back to Homepage
+    </a>
+
 </div>
 
-<div id="customerFields" hidden>
-<p>Enter the username and six-digit PIN provided to you.</p>
-<label for="customerUsername">Customer Username</label>
-<input id="customerUsername" type="text" autocomplete="username">
-
-<label for="customerPin">Six-digit PIN</label>
-<input id="customerPin" type="password" inputmode="numeric"
-maxlength="6" pattern="[0-9]{6}" autocomplete="current-password">
-</div>
-
-<button id="loginButton" type="submit">Log In</button>
-</form>
-
-<div id="message" role="status"></div>
-<p><a href="index.html">Back to Homepage</a></p>
-</div>
-</main>
-
-<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-<script src="supabase-config.js"></script>
 <script>
-const db = window.gfSupabase;
-const form = document.getElementById("loginForm");
-const message = document.getElementById("message");
-const button = document.getElementById("loginButton");
-const accountType = document.getElementById("accountType");
-const memberFields = document.getElementById("memberFields");
-const customerFields = document.getElementById("customerFields");
+const password = document.getElementById("password");
+const eye = document.getElementById("togglePassword");
 
-function showMessage(text,type){
-  message.className=type||"";
-  message.textContent=text;
-}
-
-function phoneDigits(value){
-  let digits=String(value).replace(/\D/g,"");
-  if(digits.startsWith("0")) digits="256"+digits.slice(1);
-  return digits;
-}
-
-accountType.addEventListener("change",function(){
-  const customer=accountType.value==="customer";
-  memberFields.hidden=customer;
-  customerFields.hidden=!customer;
-  showMessage("");
+eye.addEventListener("click", function () {
+    if (password.type === "password") {
+        password.type = "text";
+        eye.textContent = "🙈";
+        eye.setAttribute("aria-label", "Hide password");
+    } else {
+        password.type = "password";
+        eye.textContent = "👁️";
+        eye.setAttribute("aria-label", "Show password");
+    }
 });
 
-form.addEventListener("submit",async function(event){
-  event.preventDefault();
-
-  if(!db){
-    showMessage("Database connection failed. Please try again later.","error");
-    return;
-  }
-
-  button.disabled=true;
-  button.textContent="Checking login...";
-  showMessage("Please wait...");
-
-  try{
-    if(accountType.value==="customer"){
-      const username=document.getElementById("customerUsername").value.trim();
-      const pin=document.getElementById("customerPin").value;
-
-      if(!username || !/^[0-9]{6}$/.test(pin)){
-        showMessage("Enter your username and exactly six PIN digits.","error");
-        return;
-      }
-
-      const {data:internalEmail,error:lookupError}=await db.rpc(
-        "get_foreign_customer_login_email",
-        {p_username:username}
-      );
-
-      if(lookupError){
-        console.error(lookupError);
-        showMessage("Customer login could not be checked. Please try again.","error");
-        return;
-      }
-
-      if(!internalEmail){
-        showMessage("Customer username not found. Check your username.","error");
-        return;
-      }
-
-      const {data:loginData,error:loginError}=await db.auth.signInWithPassword({
-        email:internalEmail,
-        password:pin
-      });
-
-      if(loginError || !loginData.user){
-        showMessage("Customer login failed. Check your username and PIN.","error");
-        return;
-      }
-
-      window.location.href="customer-dashboard.html";
-      return;
-    }
-
-    const username=document.getElementById("username").value.trim();
-    const phone=phoneDigits(document.getElementById("phone").value);
-    const password=document.getElementById("password").value;
-
-    if(!username || !phone || !password){
-      showMessage("Please fill in all three member login fields.","error");
-      return;
-    }
-
-    const internalEmail="phone"+phone+"@globalfriendsuganda.com";
-
-    const {data:loginData,error:loginError}=await db.auth.signInWithPassword({
-      email:internalEmail,
-      password:password
-    });
-
-    if(loginError || !loginData.user){
-      showMessage("Login failed. Check your username, phone number and password.","error");
-      return;
-    }
-
-    const user=loginData.user;
-
-    const {data:profile,error:profileError}=await db
-      .from("profiles")
-      .select("username,phone_number,user_id")
-      .eq("user_id",user.id)
-      .maybeSingle();
-
-    if(profileError || !profile){
-      await db.auth.signOut();
-      showMessage("Your member profile could not be verified. Contact support.","error");
-      return;
-    }
-
-    const usernameMatches=
-      String(profile.username||"").trim().toLowerCase()===username.toLowerCase();
-
-    if(!usernameMatches || phoneDigits(profile.phone_number)!==phone){
-      await db.auth.signOut();
-      showMessage("The username and phone number do not match this account.","error");
-      return;
-    }
-
-    const {data:admin,error:adminError}=await db
-      .from("admin_users")
-      .select("user_id")
-      .eq("user_id",user.id)
-      .maybeSingle();
-
-    if(adminError){
-      await db.auth.signOut();
-      showMessage("We could not verify account permissions.","error");
-      return;
-    }
-
-    if(admin){
-      window.location.href="admin.html";
-      return;
-    }
-
-    const {data:account,error:accountError}=await db
-      .from("member_accounts")
-      .select("activation_status")
-      .eq("user_id",user.id)
-      .maybeSingle();
-
-    if(accountError || !account){
-      await db.auth.signOut();
-      showMessage("We could not check your activation status.","error");
-      return;
-    }
-
-    if(account.activation_status!=="active"){
-      window.location.href="activate.html";
-      return;
-    }
-
-    window.location.href="dashboard.html";
-
-  }catch(error){
-    console.error(error);
-    showMessage("Something went wrong. Please try again.","error");
-  }finally{
-    button.disabled=false;
-    button.textContent="Log In";
-  }
+document.getElementById("loginForm").addEventListener("submit", function(event) {
+    event.preventDefault();
+    document.getElementById("message").textContent =
+        "Login authentication needs to be connected to your existing Supabase system.";
 });
 </script>
+
 </body>
 </html>
