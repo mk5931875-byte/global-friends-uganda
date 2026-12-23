@@ -36,7 +36,6 @@ button:disabled{opacity:.6}
 #message{padding:20px;background:white;border-radius:12px;margin-top:20px}
 .transaction{padding:13px 0;border-bottom:1px solid #e5edf4}
 .transaction:last-child{border-bottom:0}
-.transaction strong{display:block;margin-bottom:5px}
 .positive{color:#159b68;font-weight:bold}
 .negative{color:#b42318;font-weight:bold}
 input,select{width:100%;padding:13px;border:1px solid #ccd8e3;border-radius:8px;margin:7px 0 14px;font-size:15px;background:white}
@@ -45,7 +44,7 @@ label{font-weight:bold;font-size:14px}
 .request{padding:14px 0;border-bottom:1px solid #e5edf4}
 .request:last-child{border-bottom:0}
 .badge{display:inline-block;padding:5px 9px;border-radius:20px;background:#fff1ce;color:#805500;font-size:12px;font-weight:bold}
-.badge.paid{background:#e5f7ed;color:#17623d}
+.badge.paid,.badge.approved{background:#e5f7ed;color:#17623d}
 .badge.rejected{background:#fde8e7;color:#a12622}
 .notice{background:#fff4d6;color:#805500;padding:12px;border-radius:9px;font-size:13px;line-height:1.5}
 footer{text-align:center;padding:25px;color:#718096;font-size:13px}
@@ -138,11 +137,11 @@ footer{text-align:center;padding:25px;color:#718096;font-size:13px}
 
 <h2 class="section-title">💳 Request a Withdrawal</h2>
 <div class="card">
-<p class="small">Request payment of money available in your wallet. Your request will be reviewed by the administrator.</p>
+<p class="small">Eligible withdrawal requests are automatically approved by the system. Actual mobile money payment is processed separately.</p>
 <p><strong>Available balance: <span id="withdrawBalance">Loading...</span></strong></p>
 
 <div id="withdrawNotice" class="notice">
-Only request money that is available in your wallet. Submission does not mean payment has been sent.
+Your wallet is debited when you submit a withdrawal request. Approval does not mean money has already been sent. You will see PAID after the mobile money transfer is confirmed.
 </div>
 
 <form id="withdrawForm">
@@ -228,6 +227,14 @@ function setWithdrawMessage(text,isError=false){
   const el=document.getElementById("withdrawMessage");
   el.textContent=text;
   el.style.color=isError?"#b42318":"#159b68";
+}
+
+function withdrawalStatusText(status){
+  if(status==="approved")return "APPROVED — Awaiting mobile money payment";
+  if(status==="paid")return "PAID — Mobile money payment confirmed";
+  if(status==="rejected")return "REJECTED — Funds returned to wallet";
+  if(status==="pending")return "PENDING — Awaiting review";
+  return status.toUpperCase();
 }
 
 async function loadWallet(){
@@ -323,14 +330,18 @@ async function loadWithdrawalHistory(){
     const row=document.createElement("div");
     row.className="request";
 
-    const badgeClass=status==="paid"?"paid":status==="rejected"?"rejected":"";
+    const badgeClass=
+      status==="paid"?"paid":
+      status==="approved"?"approved":
+      status==="rejected"?"rejected":"";
 
     row.innerHTML=
       "<strong>Request #"+escapeHTML(item.id)+" — "+money(item.amount)+"</strong>"+
       "<p class='small'>"+escapeHTML(item.payment_method||"Payment method unavailable")+
       " · "+escapeHTML(item.phone_number||"Phone unavailable")+"</p>"+
-      "<span class='badge "+badgeClass+"'>"+escapeHTML(status.toUpperCase())+"</span>"+
+      "<span class='badge "+badgeClass+"'>"+escapeHTML(withdrawalStatusText(status))+"</span>"+
       "<p class='small'>Submitted: "+(item.created_at?new Date(item.created_at).toLocaleString():"Date unavailable")+"</p>"+
+      (item.processed_at?"<p class='small'>Processed: "+new Date(item.processed_at).toLocaleString()+"</p>":"")+
       (item.admin_note?"<p class='small'>Administrator note: "+escapeHTML(item.admin_note)+"</p>":"");
 
     history.appendChild(row);
@@ -386,9 +397,17 @@ async function submitWithdrawal(event){
 
     if(error)throw error;
 
-    setWithdrawMessage(
-      "Request #"+data.request_id+" submitted successfully. Status: PENDING. Payment is awaiting administrator processing."
-    );
+    const returnedStatus=String(data?.status||"").toLowerCase();
+
+    if(returnedStatus==="approved"){
+      setWithdrawMessage(
+        "Request #"+data.request_id+" approved successfully. Your payment is awaiting mobile money processing."
+      );
+    }else{
+      setWithdrawMessage(
+        "Request #"+data.request_id+" submitted. Current status: "+(returnedStatus||"unknown").toUpperCase()+"."
+      );
+    }
 
     document.getElementById("withdrawForm").reset();
 
