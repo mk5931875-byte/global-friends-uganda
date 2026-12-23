@@ -38,6 +38,7 @@ a{color:#07549a}
 .withdrawal-status{display:inline-block;padding:5px 9px;border-radius:20px;background:#eaf3fc;color:#07549a;font-size:13px;font-weight:bold}
 .withdrawal-status.paid{background:#d9f5e5;color:#087443}
 .withdrawal-status.rejected{background:#fce1e1;color:#a11}
+.withdrawal-status.approved{background:#d9f5e5;color:#087443}
 @media(max-width:480px){.stats{grid-template-columns:1fr}}
 </style>
 </head>
@@ -84,9 +85,9 @@ Only approve payments you have independently confirmed as received. A submitted 
 
 <section class="card">
 <h3>Withdrawal Management</h3>
-<p class="muted">Review member withdrawal requests and update their payment status.</p>
+<p class="muted">Eligible withdrawal requests are automatically approved. You must still send the actual mobile money payment.</p>
 <div class="notice">
-Send the actual mobile money payment first. Only then select Mark Paid. Rejecting a request automatically refunds the amount to the member's wallet.
+Only select Mark Paid after actually sending the money. Rejecting a request automatically refunds the amount to the member's wallet.
 </div>
 <button onclick="loadWithdrawals()">Refresh Withdrawals</button>
 <div id="withdrawals">Loading withdrawal requests...</div>
@@ -345,7 +346,7 @@ async function loadWithdrawals() {
 
     const actions = item.querySelector(".withdrawal-actions");
 
-    if (status === "pending") {
+    if (status === "pending" || status === "approved") {
       const paidButton = document.createElement("button");
       paidButton.textContent = "Mark Paid";
       paidButton.className = "paid";
