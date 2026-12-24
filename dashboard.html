@@ -55,6 +55,7 @@ footer{text-align:center;padding:25px;color:#718096;font-size:13px}
 <h2>🌍 Global Friends Uganda</h2>
 <p>Member Dashboard</p>
 </header>
+
 <main class="container">
 <div id="message">Connecting to your secure member account...</div>
 
@@ -65,6 +66,7 @@ footer{text-align:center;padding:25px;color:#718096;font-size:13px}
 </div>
 
 <div id="status" class="status">Checking account status...</div>
+
 <nav>
 <a href="index.html">Home</a>
 <a href="profile.html">My Profile</a>
@@ -134,7 +136,9 @@ footer{text-align:center;padding:25px;color:#718096;font-size:13px}
 <h2 class="section-title">💳 Request a Withdrawal</h2>
 <div class="card">
 <p class="small">Submit a request to withdraw money available in your wallet. Your request is automatically approved when it meets the system requirements. Actual mobile money payment is processed separately.</p>
+
 <p><strong>Available balance: <span id="withdrawBalance">Loading...</span></strong></p>
+
 <div id="withdrawNotice" class="notice">
 Submitting a withdrawal request does not mean mobile money has already been sent. Payment must be processed separately.
 </div>
@@ -142,6 +146,7 @@ Submitting a withdrawal request does not mean mobile money has already been sent
 <form id="withdrawForm">
 <label for="withdrawAmount">Withdrawal amount (UGX)</label>
 <input id="withdrawAmount" type="number" min="1" step="1" placeholder="Enter amount" required>
+
 <label for="paymentMethod">Mobile money method</label>
 <select id="paymentMethod" required>
 <option value="">Choose payment method</option>
@@ -151,6 +156,7 @@ Submitting a withdrawal request does not mean mobile money has already been sent
 
 <label for="withdrawPhone">Mobile money phone number</label>
 <input id="withdrawPhone" type="tel" maxlength="20" placeholder="Example: 075XXXXXXX" required>
+
 <button class="submit" id="withdrawButton" type="submit">Submit Withdrawal Request</button>
 </form>
 
@@ -221,12 +227,16 @@ function setWithdrawMessage(text,isError=false){
   el.style.color=isError?"#b42318":"#159b68";
 }
 
+/* Withdrawal status labels */
 function withdrawalStatusText(status){
-  if(status==="approved")return "APPROVED";
-  if(status==="paid")return "PAID — Mobile money payment confirmed";
-  if(status==="rejected")return "REJECTED — Funds returned to wallet";
-  if(status==="pending")return "PENDING — Awaiting review";
-  return status.toUpperCase();
+  const clean=String(status||"pending").toLowerCase().trim();
+
+  if(clean==="approved")return "APPROVED";
+  if(clean==="paid")return "PAID";
+  if(clean==="rejected")return "REJECTED";
+  if(clean==="pending")return "PENDING";
+
+  return clean.toUpperCase();
 }
 
 async function loadWallet(){
@@ -318,7 +328,7 @@ async function loadWithdrawalHistory(){
   history.innerHTML="";
 
   data.forEach(item=>{
-    const status=String(item.status||"pending").toLowerCase();
+    const status=String(item.status||"pending").toLowerCase().trim();
     const row=document.createElement("div");
     row.className="request";
 
@@ -327,14 +337,41 @@ async function loadWithdrawalHistory(){
       status==="approved"?"approved":
       status==="rejected"?"rejected":"";
 
-    row.innerHTML=
-      "<strong>Request #"+escapeHTML(item.id)+" — "+money(item.amount)+"</strong>"+
-      "<p class='small'>"+escapeHTML(item.payment_method||"Payment method unavailable")+
-      " · "+escapeHTML(item.phone_number||"Phone unavailable")+"</p>"+
-      "<span class='badge "+badgeClass+"'>"+escapeHTML(withdrawalStatusText(status))+"</span>"+
-      "<p class='small'>Submitted: "+(item.created_at?new Date(item.created_at).toLocaleString():"Date unavailable")+"</p>"+
-      (item.processed_at?"<p class='small'>Processed: "+new Date(item.processed_at).toLocaleString()+"</p>":"")+
-      (item.admin_note?"<p class='small'>Administrator note: "+escapeHTML(item.admin_note)+"</p>":"");
+    const heading=document.createElement("strong");
+    heading.textContent="Request #"+item.id+" — "+money(item.amount);
+
+    const payment=document.createElement("p");
+    payment.className="small";
+    payment.textContent=(item.payment_method||"Payment method unavailable")+
+      " · "+(item.phone_number||"Phone unavailable");
+
+    const badge=document.createElement("span");
+    badge.className="badge "+badgeClass;
+    badge.textContent=withdrawalStatusText(status);
+
+    const submitted=document.createElement("p");
+    submitted.className="small";
+    submitted.textContent="Submitted: "+
+      (item.created_at?new Date(item.created_at).toLocaleString():"Date unavailable");
+
+    row.appendChild(heading);
+    row.appendChild(payment);
+    row.appendChild(badge);
+    row.appendChild(submitted);
+
+    if(item.processed_at){
+      const processed=document.createElement("p");
+      processed.className="small";
+      processed.textContent="Processed: "+new Date(item.processed_at).toLocaleString();
+      row.appendChild(processed);
+    }
+
+    if(item.admin_note){
+      const note=document.createElement("p");
+      note.className="small";
+      note.textContent="Administrator note: "+item.admin_note;
+      row.appendChild(note);
+    }
 
     history.appendChild(row);
   });
