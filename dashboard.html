@@ -137,11 +137,11 @@ footer{text-align:center;padding:25px;color:#718096;font-size:13px}
 
 <h2 class="section-title">💳 Request a Withdrawal</h2>
 <div class="card">
-<p class="small">Eligible withdrawal requests are automatically approved by the system. Actual mobile money payment is processed separately.</p>
+<p class="small">Submit a request to withdraw money available in your wallet. Your request is automatically approved when it meets the system requirements. Actual mobile money payment is processed separately.</p>
 <p><strong>Available balance: <span id="withdrawBalance">Loading...</span></strong></p>
 
 <div id="withdrawNotice" class="notice">
-Your wallet is debited when you submit a withdrawal request. Approval does not mean money has already been sent. You will see PAID after the mobile money transfer is confirmed.
+Submitting a withdrawal request does not mean mobile money has already been sent. Payment must be processed separately.
 </div>
 
 <form id="withdrawForm">
@@ -397,17 +397,9 @@ async function submitWithdrawal(event){
 
     if(error)throw error;
 
-    const returnedStatus=String(data?.status||"").toLowerCase();
-
-    if(returnedStatus==="approved"){
-      setWithdrawMessage(
-        "Request #"+data.request_id+" approved successfully. Your payment is awaiting mobile money processing."
-      );
-    }else{
-      setWithdrawMessage(
-        "Request #"+data.request_id+" submitted. Current status: "+(returnedStatus||"unknown").toUpperCase()+"."
-      );
-    }
+    setWithdrawMessage(
+      "Your withdrawal request has been submitted successfully. Thank you for using Global Friends Uganda!"
+    );
 
     document.getElementById("withdrawForm").reset();
 
