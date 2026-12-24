@@ -55,19 +55,16 @@ footer{text-align:center;padding:25px;color:#718096;font-size:13px}
 <h2>🌍 Global Friends Uganda</h2>
 <p>Member Dashboard</p>
 </header>
-
 <main class="container">
 <div id="message">Connecting to your secure member account...</div>
 
 <div id="dashboard" hidden>
-
 <div class="welcome">
 <h1 id="welcomeName">Welcome!</h1>
 <p>Connect with the world, share your Ugandan language skills and explore opportunities to serve foreign customers.</p>
 </div>
 
 <div id="status" class="status">Checking account status...</div>
-
 <nav>
 <a href="index.html">Home</a>
 <a href="profile.html">My Profile</a>
@@ -85,7 +82,6 @@ footer{text-align:center;padding:25px;color:#718096;font-size:13px}
 </div>
 
 <h2 class="section-title">My Account Overview</h2>
-
 <div class="grid">
 <div class="card">
 <h3>Account Balance</h3>
@@ -139,7 +135,6 @@ footer{text-align:center;padding:25px;color:#718096;font-size:13px}
 <div class="card">
 <p class="small">Submit a request to withdraw money available in your wallet. Your request is automatically approved when it meets the system requirements. Actual mobile money payment is processed separately.</p>
 <p><strong>Available balance: <span id="withdrawBalance">Loading...</span></strong></p>
-
 <div id="withdrawNotice" class="notice">
 Submitting a withdrawal request does not mean mobile money has already been sent. Payment must be processed separately.
 </div>
@@ -147,7 +142,6 @@ Submitting a withdrawal request does not mean mobile money has already been sent
 <form id="withdrawForm">
 <label for="withdrawAmount">Withdrawal amount (UGX)</label>
 <input id="withdrawAmount" type="number" min="1" step="1" placeholder="Enter amount" required>
-
 <label for="paymentMethod">Mobile money method</label>
 <select id="paymentMethod" required>
 <option value="">Choose payment method</option>
@@ -157,7 +151,6 @@ Submitting a withdrawal request does not mean mobile money has already been sent
 
 <label for="withdrawPhone">Mobile money phone number</label>
 <input id="withdrawPhone" type="tel" maxlength="20" placeholder="Example: 075XXXXXXX" required>
-
 <button class="submit" id="withdrawButton" type="submit">Submit Withdrawal Request</button>
 </form>
 
@@ -182,7 +175,6 @@ Submitting a withdrawal request does not mean mobile money has already been sent
 <div style="margin-top:25px;text-align:center">
 <button id="logoutButton">Sign Out</button>
 </div>
-
 </div>
 </main>
 
@@ -230,7 +222,7 @@ function setWithdrawMessage(text,isError=false){
 }
 
 function withdrawalStatusText(status){
-  if(status==="approved")return "APPROVED — Awaiting mobile money payment";
+  if(status==="approved")return "APPROVED";
   if(status==="paid")return "PAID — Mobile money payment confirmed";
   if(status==="rejected")return "REJECTED — Funds returned to wallet";
   if(status==="pending")return "PENDING — Awaiting review";
