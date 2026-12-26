@@ -5,6 +5,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Global Friends Uganda | Admin Centre</title>
+
 <style>
 *{box-sizing:border-box}
 body{margin:0;font-family:Arial,sans-serif;background:#f1f6fb;color:#19344c}
@@ -42,6 +43,7 @@ a{color:#07549a}
 @media(max-width:480px){.stats{grid-template-columns:1fr}}
 </style>
 </head>
+
 <body>
 <header>
 <h2>GLOBAL FRIENDS UGANDA</h2>
@@ -49,6 +51,7 @@ a{color:#07549a}
 </header>
 
 <main>
+
 <section class="card">
 <h3>Welcome, Administrator!</h3>
 <p>Role: Website Administrator</p>
@@ -58,6 +61,7 @@ a{color:#07549a}
 </section>
 
 <div id="dashboard" style="display:none">
+
 <section class="card">
 <h3>Website Overview</h3>
 <div class="stats">
@@ -70,8 +74,8 @@ a{color:#07549a}
 
 <section class="card">
 <h3>Member Management</h3>
-<p class="muted">All registered members, including active and inactive accounts.</p>
-<div id="memberList">Loading member records...</div>
+<p class="muted">Only active members are displayed here. Inactive member accounts and their records remain safely stored.</p>
+<div id="memberList">Loading active members...</div>
 </section>
 
 <section class="card">
@@ -102,16 +106,19 @@ Keep each PIN private. Give the username and PIN only to the intended customer. 
 <button onclick="loadCustomers()">Refresh Customer List</button>
 <div id="customerList">Loading foreign customer profiles...</div>
 </section>
+
 </div>
 
 <section class="card">
 <p class="muted">Global Friends Uganda — Private Administration Area</p>
 <a href="index.html">← Back to Website Homepage</a>
 </section>
+
 </main>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="supabase-config.js"></script>
+
 <script>
 let db = window.gfSupabase;
 
@@ -162,6 +169,7 @@ async function startDashboard() {
 
   document.getElementById("dashboard").style.display = "block";
   document.getElementById("refresh").disabled = false;
+
   showStatus("Administrator verified. Secure database connection established.", "success");
 
   await loadDashboard();
@@ -171,7 +179,7 @@ async function loadDashboard() {
   if (!db) return;
 
   document.getElementById("payments").textContent = "Loading payment records...";
-  document.getElementById("memberList").textContent = "Loading member records...";
+  document.getElementById("memberList").textContent = "Loading active members...";
 
   const results = await Promise.all([
     db.from("profiles").select("*", {count:"exact",head:true}),
@@ -188,6 +196,7 @@ async function loadDashboard() {
       profiles.error || accounts.error) {
     document.getElementById("payments").textContent =
       "Could not load records. Please check database permissions and try Refresh Records.";
+
     document.getElementById("memberList").textContent =
       "Could not load member records. Please check database permissions and try Refresh Records.";
     return;
@@ -210,40 +219,42 @@ async function loadDashboard() {
   ]);
 }
 
+/* DISPLAY ACTIVE MEMBERS ONLY.
+   Inactive and missing accounts are hidden, not deleted. */
+
 function displayMembers(profiles, accounts) {
   const container = document.getElementById("memberList");
   container.innerHTML = "";
 
-  if (!profiles.length) {
-    container.textContent = "No registered members found.";
+  const accountMap = new Map();
+
+  accounts.forEach(account => {
+    accountMap.set(account.user_id, account);
+  });
+
+  const activeMembers = profiles.filter(profile => {
+    const account = accountMap.get(profile.user_id);
+    return account?.activation_status === "active";
+  });
+
+  if (activeMembers.length === 0) {
+    container.textContent = "No active members found.";
     return;
   }
 
-  const accountMap = new Map();
-  accounts.forEach(account => accountMap.set(account.user_id, account));
-
-  profiles.forEach(profile => {
-    const account = accountMap.get(profile.user_id);
-    const activationStatus = account?.activation_status || "missing";
-    const isActive = activationStatus === "active";
-
+  activeMembers.forEach(profile => {
     const item = document.createElement("div");
     item.className = "member";
-
-    const statusClass = isActive ? "active" :
-      activationStatus === "missing" ? "missing" : "inactive";
-
-    const statusText = isActive ? "ACTIVE" :
-      activationStatus === "missing" ? "ACCOUNT RECORD MISSING" : "INACTIVE";
 
     item.innerHTML = `
       <p><strong>Username:</strong> ${escapeHTML(profile.username || "Not provided")}</p>
       <p><strong>Phone Number:</strong> ${escapeHTML(profile.phone_number || "Not provided")}</p>
       <p><strong>Registration Date:</strong> ${escapeHTML(formatDate(profile.created_at))}</p>
       <p><strong>Activation:</strong>
-        <span class="member-status ${statusClass}">${statusText}</span>
+        <span class="member-status active">ACTIVE</span>
       </p>
     `;
+
     container.appendChild(item);
   });
 }
@@ -286,17 +297,20 @@ function displayPayments(rows) {
       reject.onclick = () => reviewPayment(payment.id, "reject", reject);
 
       actions.append(approve, reject);
+
     } else if (isTest) {
       const warning = document.createElement("p");
       warning.className = "error";
       warning.textContent = "TEST PAYMENT — approval disabled.";
       actions.appendChild(warning);
+
     } else if (payment.status === "pending") {
       const warning = document.createElement("p");
       warning.className = "error";
       warning.textContent = "This record does not meet the approval requirements.";
       actions.appendChild(warning);
     }
+
     container.appendChild(item);
   });
 }
@@ -379,6 +393,7 @@ async function reviewWithdrawal(request, decision, button) {
     if (!confirmed) return;
 
     note = "Mobile money payment sent and confirmed by administrator.";
+
   } else {
     const confirmed = confirm(
       "Reject withdrawal request #" + request.id +
